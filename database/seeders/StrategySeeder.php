@@ -10,6 +10,8 @@ class StrategySeeder extends Seeder
 {
     public function run(): void
     {
+        Strategy::where('code', 'TECH')->delete();
+
         foreach (StrategyRegistry::all() as $strategy) {
             Strategy::updateOrCreate(
                 ['code' => $strategy->code()],

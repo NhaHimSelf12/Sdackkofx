@@ -45,12 +45,13 @@ class SignalEngine
             'key_levels'=>$ai['key_levels'],'analyzed_at'=>now(),
         ]);
 
-        $market->signals()->where('status','active')->update(['status'=>'expired']);
+        $market->signals()->where('status', 'active')->update(['status' => 'expired']);
+        Signal::where('strategy', 'TECH')->where('status', 'active')->update(['status' => 'expired']);
         $expiresAt = now()->add(match($timeframe){'M15'=>new \DateInterval('PT1H'),'H4'=>new \DateInterval('PT12H'),'D1'=>new \DateInterval('P3D'),default=>new \DateInterval('PT4H')});
         $created = [];
 
         foreach (StrategyRegistry::all() as $strategy) {
-            $result = $strategy->analyze($candles);
+            $result = $strategy->analyze($candles, $ai['bias']);
             if ($result === null) continue;
             $risk = abs($result['entry']-$result['stop_loss']);
             $reward = abs($result['take_profit']-$result['entry']);
@@ -92,14 +93,39 @@ class SignalEngine
 
             $risk = abs($entry - $stopLoss);
             $reward = abs($takeProfit - $entry);
-            
-            if ($risk <= 0) continue;
-            
-            // Reject stale limit setups where current price has already smashed the stop loss or take profit
-            // Only reject if it's a limit order (for Buy: Current Price > Entry. For Sell: Current Price < Entry)
-            $currentPrice = $last['close'];
-            if ($dir === 'buy' && $currentPrice > $entry && ($currentPrice <= $stopLoss || $currentPrice >= $takeProfit)) continue;
-            if ($dir === 'sell' && $currentPrice < $entry && ($currentPrice >= $stopLoss || $currentPrice <= $takeProfit)) continue;
+
+            if ($risk <= 0 || ($reward / $risk) < 1.5) {
+                continue;
+            }
+
+            $currentPrice = (float) $last['close'];
+            $isLimit = ($result['execution'] ?? null) === 'limit'
+                || ($dir === 'buy' && $entry < $currentPrice)
+                || ($dir === 'sell' && $entry > $currentPrice);
+
+            // For Limit orders, only reject if price already invalidated the Stop Loss.
+            // For Market/Zone (NOW) orders, reject if SL or TP is already crossed.
+            if ($isLimit) {
+                if ($dir === 'buy' && $currentPrice <= $stopLoss) {
+                    continue;
+                }
+                if ($dir === 'sell' && $currentPrice >= $stopLoss) {
+                    continue;
+                }
+            } else {
+                if ($dir === 'buy' && ($currentPrice <= $stopLoss || $currentPrice >= $takeProfit)) {
+                    continue;
+                }
+                if ($dir === 'sell' && ($currentPrice >= $stopLoss || $currentPrice <= $takeProfit)) {
+                    continue;
+                }
+            }
+
+            $precision = $market->precision();
+            $orderType = $isLimit ? 'LIMIT' : 'NOW';
+            $slDistPts = number_format($risk, $precision);
+            $tpDistPts = number_format($reward, $precision);
+            $claritySuffix = sprintf(' [%s · SL %s | TP %s | R:R 1:%.1f]', $orderType, $slDistPts, $tpDistPts, $reward / $risk);
 
 
             $created[] = Signal::create([
@@ -108,7 +134,7 @@ class SignalEngine
                 'stop_loss'=>$stopLoss,'tp1'=>$tp1,'tp2'=>$tp2,'take_profit'=>$takeProfit,
                 'risk_reward'=>round($reward/$risk,2),'confidence'=>$result['confidence'],'status'=>'active',
                 'data_source'=>$market->data_source,'data_status'=>$market->data_status,
-                'feed_price'=>$last['close'],'generated_at'=>now(),'expires_at'=>$expiresAt,'note'=>$result['note'],
+                'feed_price'=>$last['close'],'generated_at'=>now(),'expires_at'=>$expiresAt,'note'=>$result['note'].$claritySuffix,
             ]);
         }
 
@@ -124,10 +150,10 @@ class SignalEngine
             $primary = $pool[0];
             $agree = count($aligned);
             
-            // Check for recent high-impact news related to this market
+            // Check for recent high-impact news related to this market (PostgreSQL & SQLite safe)
             $news = \App\Models\NewsItem::where('published_at', '>=', now()->subHours(12))
                 ->where('impact', 'high')
-                ->where('symbols', 'LIKE', '%"'.$market->symbol.'"%')
+                ->whereJsonContains('symbols', $market->symbol)
                 ->latest('published_at')
                 ->first();
                 

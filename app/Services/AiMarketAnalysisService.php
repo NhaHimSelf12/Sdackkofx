@@ -63,17 +63,20 @@ class AiMarketAnalysisService
         $rsiState = $rsi > 68 ? 'overbought' : ($rsi < 32 ? 'oversold' : 'healthy');
 
         $verdict = match (true) {
-            $bias === 'bullish' && $confidence >= 70 => 'Clear BUY environment — follow the primary plan below.',
-            $bias === 'bearish' && $confidence >= 70 => 'Clear SELL environment — follow the primary plan below.',
-            $bias === 'neutral' => 'No clear edge right now — staying flat is a valid position.',
-            default => ucfirst($bias).' bias but conviction is moderate — wait for the primary plan trigger.',
+            $bias === 'bullish' && $confidence >= 70 => 'Clear BUY environment — EMA20 > EMA50, bullish swing structure, and healthy RSI.',
+            $bias === 'bearish' && $confidence >= 70 => 'Clear SELL environment — EMA20 < EMA50, bearish swing structure, and healthy RSI.',
+            $bias === 'neutral' => 'No clear edge right now — mixed trend/structure or stretched RSI. Staying flat is disciplined.',
+            default => ucfirst($bias).' bias with moderate conviction — wait for an SMC/ICT/MSNR pullback trigger.',
         };
+
+        $atrPct = $facts['price'] > 0 ? ($facts['atr'] / $facts['price']) * 100 : 0;
 
         return [
             'checks' => [
-                ['label' => 'Trend', 'value' => $trendUp ? 'Up · EMA20 above EMA50' : 'Down · EMA20 below EMA50', 'state' => $trendUp ? 'buy' : 'sell'],
-                ['label' => 'Momentum', 'value' => sprintf('RSI %.0f · %s', $rsi, $rsiState), 'state' => $rsiState === 'healthy' ? ($trendUp ? 'buy' : 'sell') : 'caution'],
-                ['label' => 'Structure', 'value' => ucfirst($facts['structure']).' swing structure', 'state' => $facts['structure'] === 'bullish' ? 'buy' : ($facts['structure'] === 'bearish' ? 'sell' : 'caution')],
+                ['label' => 'Trend', 'value' => $trendUp ? 'Up · EMA20 above EMA50' : 'Down · EMA20 below EMA50', 'state' => $trendUp ? 'up' : 'down'],
+                ['label' => 'Momentum', 'value' => sprintf('RSI %.0f · %s', $rsi, $rsiState), 'state' => $rsiState === 'healthy' ? ($trendUp ? 'up' : 'down') : 'warn'],
+                ['label' => 'Structure', 'value' => ucfirst($facts['structure']).' swing structure', 'state' => $facts['structure'] === 'bullish' ? 'up' : ($facts['structure'] === 'bearish' ? 'down' : 'warn')],
+                ['label' => 'Volatility', 'value' => sprintf('ATR14 %.2f%%', $atrPct), 'state' => $atrPct >= 0.08 ? 'info' : 'warn'],
                 ['label' => 'Key levels', 'value' => sprintf('S %s · R %s', $facts['supports'][0] ?? 'n/a', $facts['resistances'][0] ?? 'n/a'), 'state' => 'info'],
             ],
             'verdict' => $verdict,
@@ -106,6 +109,7 @@ class AiMarketAnalysisService
             'ema_slow' => $emaSlow,
             'ema_gap_pct' => $emaSlow != 0.0 ? ($emaFast - $emaSlow) / $emaSlow : 0,
             'rsi' => $this->rsi($closes, 14),
+            'atr' => $this->atr($candles, 14),
             'structure' => $structure,
             'supports' => collect($swingLows)->sortByDesc('time')->take(3)->pluck('price')->map(fn ($p) => round($p, 5))->values()->all(),
             'resistances' => collect($swingHighs)->sortByDesc('time')->take(3)->pluck('price')->map(fn ($p) => round($p, 5))->values()->all(),
@@ -124,11 +128,12 @@ class AiMarketAnalysisService
             $facts['supports'][0] ?? 'n/a', $facts['resistances'][0] ?? 'n/a'
         );
 
-        $geminiKey = env('GEMINI_API_KEY') ?? config('services.gemini.key');
+        $geminiKey = config('services.gemini.key');
         if ($geminiKey) {
             try {
+                $model = config('services.gemini.model', 'gemini-2.0-flash');
                 $response = Http::timeout(20)
-                    ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=' . $geminiKey, [
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$geminiKey}", [
                         'contents' => [
                             ['parts' => [['text' => $prompt]]]
                         ]
@@ -183,6 +188,26 @@ class AiMarketAnalysisService
             $facts['resistances'][0] ?? 'the range high',
             $bias === 'bearish' ? 'sell' : 'buy',
         );
+    }
+
+    private function atr(array $candles, int $period = 14): float
+    {
+        $n = count($candles);
+        if ($n < 2) {
+            return 0.0;
+        }
+        $start = max(1, $n - $period);
+        $sum = 0.0;
+        $count = 0;
+        for ($i = $start; $i < $n; $i++) {
+            $high = (float) $candles[$i]['high'];
+            $low = (float) $candles[$i]['low'];
+            $prevClose = (float) $candles[$i - 1]['close'];
+            $sum += max($high - $low, abs($high - $prevClose), abs($low - $prevClose));
+            $count++;
+        }
+
+        return $sum / max(1, $count);
     }
 
     private function ema(array $values, int $period): float

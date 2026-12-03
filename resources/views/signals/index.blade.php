@@ -22,11 +22,21 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="inline-flex items-center gap-2.5 px-3.5 h-9 rounded-lg bg-[var(--surface)] border border-[var(--line)] w-fit">
       <span class="relative w-1.5 h-1.5 rounded-full bg-[var(--up)] text-[var(--up)] pulse"></span>
-      <span class="text-[11px] font-medium text-[var(--up)]">Only verified remote feeds generate signals</span>
+      <span class="text-[11px] font-medium text-[var(--up)]">Verified remote feeds · SMC, ICT &amp; MSNR confluence</span>
     </div>
-    <form method="POST" action="{{ route('signals.refresh') }}" class="m-0 flex">
+    <form method="POST" action="{{ route('signals.refresh') }}"
+      class="m-0 flex flex-wrap items-center gap-2 js-loading-form"
+      data-loading-title="Waiting..."
+      data-loading-subtitle="Scanning Core Markets (SMC · ICT · MSNR) and refreshing daily news..."
+      data-loading-symbol-prefix="Analyzing :symbol signals (SMC · ICT · MSNR). Please wait...">
       @csrf
-      <button type="submit" class="h-9 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-[var(--brand)] text-white text-[12px] font-semibold hover:opacity-90 transition border-none cursor-pointer">
+      <select name="symbol" aria-label="Market to scan" class="h-9 px-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] text-[12px] font-medium outline-none cursor-pointer focus:border-[var(--brand)]">
+        <option value="ALL">Core Markets (XAU · BTC · EUR)</option>
+        @foreach($markets ?? [] as $mkt)
+          <option value="{{ $mkt->symbol }}" @selected(request('market') === $mkt->symbol)>{{ $mkt->symbol }} · {{ $mkt->name }}</option>
+        @endforeach
+      </select>
+      <button type="submit" data-loading-text="Waiting..." class="h-9 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-[var(--brand)] text-white text-[12px] font-semibold hover:opacity-90 transition border-none cursor-pointer disabled:opacity-70 disabled:cursor-wait">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg>
         Refresh signals
       </button>
@@ -100,10 +110,20 @@
     <div class="flex items-center gap-2">
       <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Strategy</span>
       <div class="flex flex-wrap items-center gap-1.5">
-        @foreach(['SMC', 'ICT', 'MSNR', 'TECH'] as $strat)
+        @foreach(['SMC', 'ICT', 'MSNR'] as $strat)
         <a href="{{ route('signals.index', ['strategy' => $strat] + request()->except('strategy')) }}" class="h-7 px-3 inline-flex items-center rounded-full text-[11px] font-medium no-underline transition {{ request('strategy') === $strat ? 'border border-[var(--brand)] bg-[var(--brand)] text-white' : 'border border-[var(--line)] bg-[var(--raised)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--brand)]/40' }}">{{ $strat }}</a>
         @endforeach
       </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Market</span>
+      <select onchange="location.href=this.value" class="h-7 px-2.5 rounded-lg border border-[var(--line)] bg-[var(--raised)] text-[11px] font-medium text-[var(--text)] outline-none cursor-pointer">
+        <option value="{{ route('signals.index', request()->except('market')) }}">All markets</option>
+        @foreach($markets ?? [] as $mkt)
+          <option value="{{ route('signals.index', ['market' => $mkt->symbol] + request()->except('market')) }}" @selected(request('market') === $mkt->symbol)>{{ $mkt->symbol }}</option>
+        @endforeach
+      </select>
     </div>
 
     <div class="flex items-center gap-2">
@@ -140,6 +160,7 @@
           @php 
             $buy = $signal->direction === 'buy'; 
             $expired = optional($signal->expires_at)->isPast();
+            $isLimit = str_contains((string) $signal->note, '[LIMIT') || ($buy ? $signal->entry < ($signal->feed_price ?? $signal->entry) : $signal->entry > ($signal->feed_price ?? $signal->entry));
             $feedClass = $signal->data_status === 'live' ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--warn)] border-[var(--warn)]/25 bg-[var(--warn)]/10';
             $feedLabel = strtoupper($signal->data_status ?? 'unknown') . (($signal->data_source ?? '') === 'yahoo' ? '' : ' · ' . strtoupper($signal->data_source ?? 'unknown'));
           @endphp
@@ -154,7 +175,10 @@
               <span class="text-[11px] px-2 py-0.5 rounded border border-[var(--brand)]/25 bg-[var(--brand)]/10 text-[var(--brand)]">{{ $signal->strategy }}</span>
               @if($signal->is_primary) <span class="text-[11px] px-1 py-0.5 rounded border border-[var(--warn)]/25 bg-[var(--warn)]/10 text-[var(--warn)] ml-1" title="Primary trade plan for this market">★</span> @endif
             </td>
-            <td class="px-3 py-3.5 border-none"><span class="text-[11px] font-bold px-2 py-0.5 rounded border {{ $buy ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--down)] border-[var(--down)]/25 bg-[var(--down)]/10' }}">{{ strtoupper($signal->direction) }}</span></td>
+            <td class="px-3 py-3.5 border-none whitespace-nowrap">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded border {{ $buy ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--down)] border-[var(--down)]/25 bg-[var(--down)]/10' }}">{{ strtoupper($signal->direction) }}</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ml-1 {{ $isLimit ? 'text-[var(--warn)] border-[var(--warn)]/30 bg-[var(--warn)]/10' : 'text-[var(--brand)] border-[var(--brand)]/30 bg-[var(--brand)]/10' }}">{{ $isLimit ? 'LIMIT' : 'NOW' }}</span>
+            </td>
             <td class="num px-3 py-3.5 text-right font-semibold border-none">{{ number_format($signal->entry, $signal->market->precision()) }}</td>
             <td class="num px-3 py-3.5 text-right text-[var(--down)] border-none">{{ number_format($signal->stop_loss, $signal->market->precision()) }}</td>
             <td class="px-3 py-3.5 text-right border-none">
@@ -208,6 +232,7 @@
     @php 
         $buy = $signal->direction === 'buy'; 
         $expired = optional($signal->expires_at)->isPast();
+        $isLimit = str_contains((string) $signal->note, '[LIMIT') || ($buy ? $signal->entry < ($signal->feed_price ?? $signal->entry) : $signal->entry > ($signal->feed_price ?? $signal->entry));
         $feedClass = $signal->data_status === 'live' ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--warn)] border-[var(--warn)]/25 bg-[var(--warn)]/10';
         $feedLabel = strtoupper($signal->data_status ?? 'unknown') . (($signal->data_source ?? '') === 'yahoo' ? '' : ' · ' . strtoupper($signal->data_source ?? 'unknown'));
     @endphp
@@ -221,7 +246,10 @@
           </div>
           <span class="text-[11px] px-2 py-0.5 mt-1.5 inline-block rounded border border-[var(--brand)]/25 bg-[var(--brand)]/10 text-[var(--brand)]">{{ $signal->strategy }}</span>
         </div>
-        <span class="text-[11px] font-bold px-2 py-1 rounded border {{ $buy ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--down)] border-[var(--down)]/25 bg-[var(--down)]/10' }}">{{ strtoupper($signal->direction) }}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[9px] font-bold px-1.5 py-1 rounded border {{ $isLimit ? 'text-[var(--warn)] border-[var(--warn)]/30 bg-[var(--warn)]/10' : 'text-[var(--brand)] border-[var(--brand)]/30 bg-[var(--brand)]/10' }}">{{ $isLimit ? 'LIMIT' : 'NOW' }}</span>
+          <span class="text-[11px] font-bold px-2 py-1 rounded border {{ $buy ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--down)] border-[var(--down)]/25 bg-[var(--down)]/10' }}">{{ strtoupper($signal->direction) }}</span>
+        </div>
       </div>
       <dl class="grid grid-cols-2 gap-px rounded-lg overflow-hidden bg-[var(--line)] border border-[var(--line)] text-[12px] mb-3 m-0">
         <div class="bg-[var(--surface)] px-3 py-2"><dt class="text-[10px] uppercase tracking-wider text-[var(--muted)] mb-0.5 m-0">Entry</dt><dd class="num font-semibold m-0">{{ number_format($signal->entry, $signal->market->precision()) }}</dd></div>

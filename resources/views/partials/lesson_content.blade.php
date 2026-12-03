@@ -90,10 +90,44 @@
             <section id="part3" class="lesson-section">
                 <h2 style="font-size: 24px; color: var(--blue); margin-bottom: 20px; font-weight: 700; border-bottom: 2px solid var(--border); padding-bottom: 10px;">ផ្នែកទី 3 — Market Structure និង Price Action</h2>
                 
-                <!-- Chart Anatomy Image -->
-                <div style="margin-bottom: 24px; text-align: center; background: var(--surface); padding: 16px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                    <img src="{{ asset('images/chart-anatomy.png') }}" alt="Chart Anatomy" style="max-width: 100%; height: auto; border-radius: 8px;">
-                    <p style="font-size: 14px; color: var(--text-3); margin-top: 12px; margin-bottom: 0;">(ប្រសិនបើរូបភាពមិនចេញ សូម Copy រូបភាព Chart ដាក់ចូលក្នុង Folder <code style="background: var(--raised); padding: 2px 6px; border-radius: 4px;">public/images/chart-anatomy.png</code>)</p>
+                <!-- Chart Anatomy SVG Diagram -->
+                <div style="margin-bottom: 24px; background: var(--base); padding: 20px; border-radius: 14px; border: 1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <strong style="font-size:14px; color:var(--text);">Chart Anatomy: Market Structure, BOS, FVG &amp; S/R Zones</strong>
+                        <span style="font-size:11px; color:var(--muted);">Visual Guide</span>
+                    </div>
+                    <svg viewBox="0 0 860 320" width="100%" style="display:block; height:auto; border-radius:10px; background:var(--surface); border:1px solid var(--border);" role="img" aria-label="Forex Chart Anatomy Diagram">
+                        <!-- Grid -->
+                        <g stroke="var(--border)" stroke-width="1" opacity="0.45">
+                            <line x1="0" y1="64" x2="860" y2="64"/><line x1="0" y1="128" x2="860" y2="128"/>
+                            <line x1="0" y1="192" x2="860" y2="192"/><line x1="0" y1="256" x2="860" y2="256"/>
+                        </g>
+                        <!-- Resistance Zone -->
+                        <rect x="40" y="34" width="780" height="28" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-opacity="0.5"/>
+                        <text x="54" y="53" fill="var(--red)" font-size="12" font-weight="700">RESISTANCE / SUPPLY ZONE (LH)</text>
+                        <!-- Support Zone -->
+                        <rect x="40" y="246" width="780" height="32" rx="4" fill="var(--green-soft)" stroke="var(--green)" stroke-opacity="0.5"/>
+                        <text x="54" y="267" fill="var(--green)" font-size="12" font-weight="700">SUPPORT / DEMAND ZONE (HL)</text>
+                        <!-- Bullish FVG -->
+                        <rect x="330" y="148" width="170" height="26" rx="4" fill="rgba(94,159,232,0.16)" stroke="var(--blue)" stroke-dasharray="4 3"/>
+                        <text x="342" y="165" fill="var(--blue)" font-size="11" font-weight="700">FVG (Imbalance)</text>
+                        <!-- Bullish BOS Line -->
+                        <line x1="210" y1="110" x2="430" y2="110" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
+                        <text x="295" y="102" fill="var(--blue)" font-size="11" font-weight="700">Bullish BOS</text>
+                        <!-- Price Structure Path -->
+                        <polyline points="70,260 150,185 210,110 280,195 360,120 430,52 520,126 600,60 680,175 760,248"
+                            fill="none" stroke="var(--text)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Swing Markers -->
+                        <circle cx="150" cy="185" r="5" fill="var(--green)"/><text x="135" y="175" fill="var(--green)" font-size="11" font-weight="700">HL</text>
+                        <circle cx="210" cy="110" r="5" fill="var(--blue)"/><text x="195" y="96" fill="var(--text)" font-size="11" font-weight="700">HH</text>
+                        <circle cx="280" cy="195" r="5" fill="var(--green)"/><text x="268" y="216" fill="var(--green)" font-size="11" font-weight="700">HL + Sweep</text>
+                        <circle cx="430" cy="52" r="5" fill="var(--red)"/><text x="415" y="44" fill="var(--red)" font-size="11" font-weight="700">HH</text>
+                        <circle cx="600" cy="60" r="5" fill="var(--red)"/><text x="588" y="50" fill="var(--red)" font-size="11" font-weight="700">LH</text>
+                        <circle cx="760" cy="248" r="5" fill="var(--red)"/><text x="745" y="240" fill="var(--red)" font-size="11" font-weight="700">LL</text>
+                        <!-- Labels -->
+                        <text x="120" y="302" fill="var(--green)" font-size="12" font-weight="700">▲ UPTREND (HH / HL)</text>
+                        <text x="560" y="302" fill="var(--red)" font-size="12" font-weight="700">▼ DOWNTREND (LH / LL)</text>
+                    </svg>
                 </div>
 
                 <div class="term-grid">
@@ -223,9 +257,8 @@
                 </div>
 
                 <!-- Roadmap Image -->
-                <div style="margin-bottom: 40px; text-align: center; background: rgba(255,255,255,0.5); padding: 16px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                <div style="margin-bottom: 40px; text-align: center; background: var(--surface); padding: 16px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
                     <img src="{{ asset('images/roadmap.png') }}" alt="Learning Roadmap" style="max-width: 100%; height: auto; border-radius: 8px;">
-                    <p style="font-size: 14px; color: var(--text-3); margin-top: 12px; margin-bottom: 0;">(ប្រសិនបើរូបភាពមិនចេញ សូម Copy រូបភាព Roadmap ដាក់ចូលក្នុង Folder <code style="background: var(--raised); padding: 2px 6px; border-radius: 4px;">public/images/roadmap.png</code>)</p>
                 </div>
                 
                 <div class="roadmap-timeline">
@@ -375,7 +408,7 @@
     }
 
     @media (max-width: 900px) {
-        .grid-main { grid-template-columns: 1fr !important; }
+        .lesson-grid-main { grid-template-columns: 1fr !important; }
         .sidebar-nav { position: relative !important; top: 0 !important; margin-bottom: 24px; }
         .roadmap-timeline::before { left: 40px; }
         .roadmap-item { flex-direction: column; align-items: flex-start; gap: 12px; }

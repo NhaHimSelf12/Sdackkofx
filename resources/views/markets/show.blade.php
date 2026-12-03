@@ -17,9 +17,16 @@
                 <span>price fetched {{ optional($market->price_fetched_at)?->diffForHumans() ?? 'never' }}</span>
             </div>
         </div>
-        <div>
+        <div class="flex flex-wrap items-center gap-2">
             @php $biasClass = $market->ai_bias === 'bullish' ? 'text-[var(--up)] bg-[var(--up)]/12 border-[var(--up)]/20' : ($market->ai_bias === 'bearish' ? 'text-[var(--down)] bg-[var(--down)]/12 border-[var(--down)]/20' : 'text-[var(--muted)] bg-[var(--raised)] border-[var(--line)]'); @endphp
-            <span class="px-2.5 py-1 rounded-md border capitalize font-semibold text-[12px] {{ $biasClass }}">AI: {{ ucfirst($market->ai_bias ?? 'n/a') }} {{ $market->ai_confidence }}%</span>
+            <span class="px-2.5 py-1.5 rounded-lg border capitalize font-semibold text-[12px] {{ $biasClass }}">AI: {{ ucfirst($market->ai_bias ?? 'n/a') }} {{ $market->ai_confidence }}%</span>
+            <form method="POST" action="{{ route('watchlist.toggle', $market) }}" class="m-0">
+                @csrf
+                <button type="submit" class="px-3 py-1.5 rounded-lg border text-[12px] font-semibold cursor-pointer transition {{ $inWatchlist ? 'border-[var(--warn)]/40 bg-[var(--warn)]/12 text-[var(--warn)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]' }}">
+                    {{ $inWatchlist ? '★ In Watchlist' : '☆ Watchlist' }}
+                </button>
+            </form>
+            <a href="{{ route('terminal.show', $market) }}" class="px-3.5 py-1.5 rounded-lg bg-[var(--brand)] text-white text-[12px] font-semibold no-underline hover:opacity-90 transition">Open Terminal →</a>
         </div>
     </div>
 
@@ -148,17 +155,22 @@
 (async function () {
     const el = document.getElementById('chart');
     if(!el) return;
-    const chart = LightweightCharts.createChart(el, {
-        layout: { background: { color: 'transparent' }, textColor: 'rgba(255,255,255,0.65)' },
+    const isLight = () => document.documentElement.classList.contains('light');
+    const themeOpts = () => ({
+        layout: { background: { color: 'transparent' }, textColor: isLight() ? 'rgba(20,24,33,0.75)' : 'rgba(255,255,255,0.65)' },
         grid: {
-            vertLines: { color: 'rgba(255,255,255,0.06)' },
-            horzLines: { color: 'rgba(255,255,255,0.06)' },
+            vertLines: { color: isLight() ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)' },
+            horzLines: { color: isLight() ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)' },
         },
-        rightPriceScale: { borderColor: 'rgba(255,255,255,0.14)' },
-        timeScale: { borderColor: 'rgba(255,255,255,0.14)', timeVisible: true },
+        rightPriceScale: { borderColor: isLight() ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.14)' },
+        timeScale: { borderColor: isLight() ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.14)', timeVisible: true },
+    });
+    const chart = LightweightCharts.createChart(el, {
+        ...themeOpts(),
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         autoSize: true,
     });
+    window.addEventListener('kofx-theme-change', () => chart.applyOptions(themeOpts()));
 
     const candleSeries = chart.addCandlestickSeries({
         upColor: '#72bc8f', downColor: '#e97366',

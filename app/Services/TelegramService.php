@@ -93,7 +93,7 @@ class TelegramService
         }
 
         $msg .= "⏰ " . now()->format('d M Y · H:i') . " UTC\n";
-        $msg .= "🤖 _Powered by Sdach KOFX AI_\n";
+        $msg .= "🤖 _Powered by SdachKoFX AI_\n";
         $msg .= "━━━━━━━━━━━━━━━━━━━━━━";
 
         return $msg;

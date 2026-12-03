@@ -57,8 +57,9 @@ class GoogleController extends Controller
                 'google_id' => $googleUser->id,
                 'avatar' => $googleUser->avatar,
                 'password' => bcrypt(Str::random(16)), // Set random secure password
-                'role' => 'user',
-                'account_balance' => 0,
+                'role' => 'trader',
+                'account_balance' => 10000,
+                'default_risk_pct' => 1,
             ]);
 
             Auth::login($newUser);

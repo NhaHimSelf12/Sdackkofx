@@ -65,59 +65,14 @@
     </div>
   </div>
 
-  <!-- ================= INDICATOR BAR ================= -->
-  <div class="indicator-bar rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 flex flex-nowrap md:flex-wrap items-center gap-x-5 gap-y-2.5 overflow-x-auto thin-scroll">
-    <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)] shrink-0">Indicators</span>
+  <!-- ================= ENGINE STRIP ================= -->
+  <div class="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 flex flex-wrap items-center gap-3">
+    <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Active Engines</span>
+    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-[var(--brand)]/25 bg-[var(--brand)]/10 text-[var(--brand)]">SMC · Order Blocks</span>
+    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-[var(--up)]/25 bg-[var(--up)]/10 text-[var(--up)]">ICT · Unmitigated FVG</span>
+    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-[var(--warn)]/25 bg-[var(--warn)]/10 text-[var(--warn)]">MSNR · S/R Rejections</span>
 
-    <label class="layer-toggle inline-flex items-center gap-2 cursor-pointer select-none group shrink-0">
-      <input type="checkbox" data-layer="fvg" checked class="sr-only">
-      <span class="layer-box w-4 h-4 rounded border border-[var(--line)] bg-[var(--raised)] grid place-items-center transition">
-        <svg class="w-2.5 h-2.5 text-white opacity-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      </span>
-      <span class="text-[12px] text-[var(--muted)] group-hover:text-[var(--text)] transition">FVG zones</span>
-    </label>
-
-    <label class="layer-toggle inline-flex items-center gap-2 cursor-pointer select-none group shrink-0">
-      <input type="checkbox" data-layer="volume" checked class="sr-only">
-      <span class="layer-box w-4 h-4 rounded border border-[var(--line)] bg-[var(--raised)] grid place-items-center transition">
-        <svg class="w-2.5 h-2.5 text-white opacity-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      </span>
-      <span class="text-[12px] text-[var(--muted)] group-hover:text-[var(--text)] transition">Volume</span>
-    </label>
-
-    <label class="layer-toggle inline-flex items-center gap-2 cursor-pointer select-none group shrink-0">
-      <input type="checkbox" data-layer="profile" checked class="sr-only">
-      <span class="layer-box w-4 h-4 rounded border border-[var(--line)] bg-[var(--raised)] grid place-items-center transition">
-        <svg class="w-2.5 h-2.5 text-white opacity-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      </span>
-      <span class="text-[12px] text-[var(--muted)] group-hover:text-[var(--text)] transition">Volume profile</span>
-    </label>
-
-    <label class="layer-toggle inline-flex items-center gap-2 cursor-pointer select-none group shrink-0">
-      <input type="checkbox" data-layer="trendlines" checked class="sr-only">
-      <span class="layer-box w-4 h-4 rounded border border-[var(--line)] bg-[var(--raised)] grid place-items-center transition">
-        <svg class="w-2.5 h-2.5 text-white opacity-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      </span>
-      <span class="text-[12px] text-[var(--muted)] group-hover:text-[var(--text)] transition">Trendlines</span>
-    </label>
-
-    <label class="layer-toggle inline-flex items-center gap-2 cursor-pointer select-none group shrink-0">
-      <input type="checkbox" data-layer="signals" checked class="sr-only">
-      <span class="layer-box w-4 h-4 rounded border border-[var(--line)] bg-[var(--raised)] grid place-items-center transition">
-        <svg class="w-2.5 h-2.5 text-white opacity-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      </span>
-      <span class="text-[12px] text-[var(--muted)] group-hover:text-[var(--text)] transition">Buy/Sell entries</span>
-    </label>
-
-    <label class="layer-toggle inline-flex items-center gap-2 cursor-pointer select-none group shrink-0">
-      <input type="checkbox" data-layer="bots" checked class="sr-only">
-      <span class="layer-box w-4 h-4 rounded border border-[var(--line)] bg-[var(--raised)] grid place-items-center transition">
-        <svg class="w-2.5 h-2.5 text-white opacity-0 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      </span>
-      <span class="text-[12px] text-[var(--muted)] group-hover:text-[var(--text)] transition">Bot entries</span>
-    </label>
-
-    <span id="terminalStatus" class="terminal-status md:ml-auto inline-flex items-center gap-2 text-[11px] text-[var(--muted)] shrink-0 pr-2">
+    <span id="terminalStatus" class="terminal-status md:ml-auto inline-flex items-center gap-2 text-[11px] text-[var(--muted)] shrink-0 pr-1">
       <span class="relative w-1.5 h-1.5 rounded-full bg-[var(--up)] text-[var(--up)] pulse"></span>
       Connected · streaming
     </span>
@@ -218,26 +173,54 @@
 
 @push('scripts')
 <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+@php
+    $tvSymbol = match(strtoupper($market->symbol)) {
+        'XAUUSD' => 'OANDA:XAUUSD',
+        'XAGUSD' => 'OANDA:XAGUSD',
+        'BTCUSD' => 'BITSTAMP:BTCUSD',
+        'ETHUSD' => 'BITSTAMP:ETHUSD',
+        'US30'   => 'BLACKBULL:US30',
+        default  => 'FX:' . strtoupper($market->symbol),
+    };
+@endphp
 <script type="text/javascript">
-document.addEventListener("DOMContentLoaded", function() {
-    var currentTheme = document.documentElement.classList.contains('light') ? 'light' : 'dark';
-    new TradingView.widget({
-      "autosize": true,
-      "symbol": "{{ $market->symbol == 'XAUUSD' ? 'OANDA:XAUUSD' : 'FX:'.$market->symbol }}",
-      "interval": "15",
-      "timezone": "Etc/UTC",
-      "theme": currentTheme,
-      "style": "1",
-      "locale": "en",
-      "enable_publishing": false,
-      "backgroundColor": "rgba(0, 0, 0, 0)",
-      "gridColor": currentTheme === 'light' ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.04)",
-      "hide_top_toolbar": false,
-      "hide_legend": false,
-      "save_image": false,
-      "container_id": "tradingview_chart"
+(function() {
+    const tfMap = { M1: '1', M5: '5', M15: '15', H1: '60', H4: '240', D1: 'D' };
+    let currentTf = 'M15';
+
+    window.renderTradingView = function(tf) {
+        if (tf) currentTf = tf;
+        const container = document.getElementById('tradingview_chart');
+        if (!container || typeof TradingView === 'undefined') return;
+        container.innerHTML = '';
+        const badge = document.getElementById('chartInterval');
+        if (badge) badge.textContent = currentTf;
+        const currentTheme = document.documentElement.classList.contains('light') ? 'light' : 'dark';
+        new TradingView.widget({
+            autosize: true,
+            symbol: "{{ $tvSymbol }}",
+            interval: tfMap[currentTf] || "15",
+            timezone: "Etc/UTC",
+            theme: currentTheme,
+            style: "1",
+            locale: "en",
+            enable_publishing: false,
+            backgroundColor: "rgba(0, 0, 0, 0)",
+            gridColor: currentTheme === 'light' ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.04)",
+            hide_top_toolbar: false,
+            hide_legend: false,
+            save_image: false,
+            container_id: "tradingview_chart"
+        });
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+        window.renderTradingView('M15');
     });
-});
+    window.addEventListener('kofx-theme-change', function() {
+        window.renderTradingView(currentTf);
+    });
+})();
 </script>
 <script src="{{ asset('js/terminal.js') }}" defer></script>
 @endpush

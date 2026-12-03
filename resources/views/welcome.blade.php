@@ -4,7 +4,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
-	<title>Sdach KOFX · Market intelligence for disciplined traders</title>
+	<title>SdachKoFX · Market intelligence for disciplined traders</title>
 	<meta name="description"
 		content="Live market terminal, verified signals, FVG and trendline analysis, financial news and risk management.">
 	<link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -197,7 +197,7 @@
 
 	<header class="public-nav">
 		<a class="public-brand" href="{{ route('home') }}"><span
-				class="brand-mark">Sdach</span><strong>KOFX</strong></a>
+				class="brand-mark">SK</span><strong>SdachKoFX</strong></a>
 		<nav id="publicNavMenu">
 			<a href="#markets">Markets</a>
 			<a href="#features">Platform</a>
@@ -352,7 +352,7 @@
 					</div>
 					<div class="social-text">
 						<strong>{{ number_format($totalUsers) }}+ traders</strong>
-						<span>joined the {{ config('app.name', 'Sdach KOFX') }} community</span>
+						<span>joined the {{ config('app.name', 'SdachKoFX') }} community</span>
 					</div>
 					<div class="live-badge">
 						<span class="dot"></span> Live
@@ -362,7 +362,7 @@
 				<div class="hero-proof">
 					<div><strong>{{ $markets->count() }}+</strong><span>Markets</span></div>
 					<div><strong>{{ $signalCount }}</strong><span>Active setups</span></div>
-					<div><strong>4</strong><span>Strategy models</span></div>
+					<div><strong>3</strong><span>Strategy models</span></div>
 				</div>
 			</div>
 
@@ -532,9 +532,9 @@
 	</main>
 
 	<footer class="public-footer">
-		<a class="public-brand"><span class="brand-mark">Nha</span><strong>FX</strong></a>
+		<a class="public-brand"><span class="brand-mark">SK</span><strong>SdachKoFX</strong></a>
 		<p>Market analysis for education — not financial advice.</p>
-		<span>© {{ date('Y') }} Nha FX</span>
+		<span>© {{ date('Y') }} SdachKoFX</span>
 	</footer>
 
 	<script src="{{ asset('js/public.js') }}" defer></script>

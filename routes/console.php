@@ -8,10 +8,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Keep signals synchronized every five minutes.
-// Production cron: * * * * * php /path/to/artisan schedule:run
-// Local development: php artisan schedule:work
+// Keep signals and daily XAUUSD news synchronized every five minutes.
 Schedule::command('forex:scan')->everyFiveMinutes()->withoutOverlapping();
+
+// Track active signals and fire Telegram milestone alerts.
+Schedule::command('forex:track-signals')->everyFiveMinutes()->withoutOverlapping();
 
 // Let EA bots settle open paper trades and take new entries every minute.
 Schedule::command('forex:ea-run')->everyMinute()->withoutOverlapping();

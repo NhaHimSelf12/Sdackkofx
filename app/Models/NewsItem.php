@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class NewsItem extends Model
 {
     protected $fillable = [
-        'title', 'source', 'url', 'published_at',
-        'sentiment', 'impact', 'summary', 'symbols',
+        'title', 'title_km', 'source', 'url', 'published_at',
+        'sentiment', 'impact', 'summary', 'summary_km', 'symbols',
     ];
 
     protected $casts = [

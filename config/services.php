@@ -17,4 +17,13 @@ return [
         'chat_id'   => env('TELEGRAM_CHAT_ID', ''),
     ],
 
+    'gemini' => [
+        'key'   => env('GEMINI_API_KEY', ''),
+        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+    ],
+
+    'cron' => [
+        'secret' => env('CRON_SECRET', ''),
+    ],
+
 ];

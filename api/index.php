@@ -30,12 +30,11 @@ if ($dbConnection === 'sqlite' || empty($dbConnection)) {
     $_ENV['DB_DATABASE'] = $dbTemp;
     $_SERVER['DB_DATABASE'] = $dbTemp;
 }
+
 $_ENV['APP_STORAGE'] = '/tmp/storage';
 $_ENV['VIEW_COMPILED_PATH'] = '/tmp/storage/framework/views';
 $_SERVER['APP_STORAGE'] = '/tmp/storage';
 $_SERVER['VIEW_COMPILED_PATH'] = '/tmp/storage/framework/views';
-$_ENV['APP_DEBUG'] = 'true';
-$_SERVER['APP_DEBUG'] = 'true';
 
 // Override bootstrap cache paths for Vercel
 $_ENV['APP_SERVICES_CACHE'] = '/tmp/bootstrap/cache/services.php';
@@ -49,23 +48,15 @@ require __DIR__.'/../vendor/autoload.php';
 try {
     $app = require_once __DIR__.'/../bootstrap/app.php';
     $app->useStoragePath('/tmp/storage');
-    
-    // Inject a custom exception handler to see the ORIGINAL error
-    $app->instance(
-        Illuminate\Contracts\Debug\ExceptionHandler::class,
-        new class($app) extends Illuminate\Foundation\Exceptions\Handler {
-            public function render($request, \Throwable $e) {
-                echo "<h1>ORIGINAL ERROR FOUND:</h1>";
-                echo "<pre>" . $e->getMessage() . "</pre>";
-                echo "<pre>" . $e->getTraceAsString() . "</pre>";
-                exit;
-            }
-        }
-    );
-
     $app->handleRequest(Request::capture());
 } catch (\Throwable $e) {
-    echo "<h1>Vercel PHP Error</h1>";
-    echo "<pre>" . $e->getMessage() . "</pre>";
-    echo "<pre>" . $e->getTraceAsString() . "</pre>";
+    http_response_code(500);
+    $debug = filter_var($_ENV['APP_DEBUG'] ?? $_SERVER['APP_DEBUG'] ?? getenv('APP_DEBUG'), FILTER_VALIDATE_BOOLEAN);
+    if ($debug) {
+        echo '<h1>Application Error</h1>';
+        echo '<pre>'.htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8').'</pre>';
+        echo '<pre>'.htmlspecialchars($e->getTraceAsString(), ENT_QUOTES, 'UTF-8').'</pre>';
+    } else {
+        echo '<h1>500 · Server Error</h1><p>Something went wrong. Please try again later.</p>';
+    }
 }

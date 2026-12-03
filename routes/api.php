@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\ChartDataController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('markets/{market:symbol}')->group(function () {
@@ -8,5 +10,28 @@ Route::prefix('markets/{market:symbol}')->group(function () {
     Route::get('/trendlines', [ChartDataController::class, 'trendlines'])->name('api.trendlines');
     Route::get('/analysis', [ChartDataController::class, 'analysis'])->name('api.analysis');
 });
-Route::get('/cron/scan', function (\Illuminate\Http\Request $request) { if ($request->query('token') !== env('CRON_SECRET')) return response('Unauthorized', 401); \Illuminate\Support\Facades\Artisan::call('forex:scan', ['symbol' => 'XAUUSD']); return response()->json(['status' => 'success']); });
-Route::get('/cron/track', function (\Illuminate\Http\Request $request) { if ($request->query('token') !== env('CRON_SECRET')) return response('Unauthorized', 401); \Illuminate\Support\Facades\Artisan::call('forex:track-signals'); return response()->json(['status' => 'success']); });
+
+$verifyCron = function (Request $request): bool {
+    $secret = (string) config('services.cron.secret', '');
+    $token = (string) $request->query('token', '');
+
+    return $secret !== '' && hash_equals($secret, $token);
+};
+
+Route::get('/cron/scan', function (Request $request) use ($verifyCron) {
+    if (! $verifyCron($request)) {
+        return response('Unauthorized', 401);
+    }
+    Artisan::call('forex:scan', ['symbol' => 'XAUUSD']);
+
+    return response()->json(['status' => 'success']);
+});
+
+Route::get('/cron/track', function (Request $request) use ($verifyCron) {
+    if (! $verifyCron($request)) {
+        return response('Unauthorized', 401);
+    }
+    Artisan::call('forex:track-signals');
+
+    return response()->json(['status' => 'success']);
+});

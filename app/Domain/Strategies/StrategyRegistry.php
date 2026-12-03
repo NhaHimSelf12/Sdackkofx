@@ -15,7 +15,6 @@ class StrategyRegistry
             new SmcStrategy(),
             new IctStrategy(),
             new MsnrStrategy(),
-            new TechnicalConfluenceStrategy(),
         ];
     }
 

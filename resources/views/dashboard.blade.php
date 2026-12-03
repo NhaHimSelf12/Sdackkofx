@@ -102,22 +102,34 @@
     </section>
 
     <section>
-        <div class="flex items-center gap-2.5 mb-4">
-            <h2 class="text-[13px] font-semibold uppercase tracking-[0.14em] m-0">Markets</h2>
-            <span class="num text-[11px] px-2 py-0.5 rounded-md bg-[var(--raised)] text-[var(--muted)] border border-[var(--line)]">{{ $markets->count() }}</span>
+        <div class="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+            <div class="flex items-center gap-2.5">
+                <h2 class="text-[13px] font-semibold uppercase tracking-[0.14em] m-0">Markets</h2>
+                <span class="num text-[11px] px-2 py-0.5 rounded-md bg-[var(--raised)] text-[var(--muted)] border border-[var(--line)]">{{ $markets->count() }}</span>
+            </div>
+            @if(!empty($watchlistIds))
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="dashAllBtn" onclick="dashWatchlist(false)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--text)] text-[var(--base)] border-[var(--text)] cursor-pointer transition">All</button>
+                <button type="button" id="dashWatchBtn" onclick="dashWatchlist(true)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] cursor-pointer transition">★ Watchlist ({{ count($watchlistIds) }})</button>
+            </div>
+            @endif
         </div>
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             @foreach ($markets as $market)
-            @php 
-                $up = $market->change_pct >= 0; 
+            @php
+                $up = $market->change_pct >= 0;
+                $watched = in_array($market->id, $watchlistIds ?? [], true);
                 $biasClass = $market->ai_bias === 'bullish' ? 'text-[var(--up)] bg-[var(--up)]/12 border-[var(--up)]/20'
                            : ($market->ai_bias === 'bearish' ? 'text-[var(--down)] bg-[var(--down)]/12 border-[var(--down)]/20'
                            : 'text-[var(--muted)] bg-[var(--raised)] border-[var(--line)]');
             @endphp
-            <a href="{{ route('markets.show', $market) }}" class="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 hover:border-[var(--brand)]/40 transition-colors block no-underline text-inherit">
+            <a href="{{ route('markets.show', $market) }}" data-watched="{{ $watched ? '1' : '0' }}" class="dash-market-card rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 hover:border-[var(--brand)]/40 transition-colors block no-underline text-inherit">
                 <div class="flex items-start justify-between gap-2 mb-3">
                     <div class="min-w-0">
-                        <p class="text-[13px] font-semibold truncate m-0">{{ $market->symbol }}</p>
+                        <p class="text-[13px] font-semibold truncate m-0">
+                            {{ $market->symbol }}
+                            @if($watched)<span class="text-[var(--warn)] text-[11px] ml-0.5" title="In watchlist">★</span>@endif
+                        </p>
                         <p class="text-[11px] text-[var(--muted)] truncate m-0">{{ $market->name }}</p>
                     </div>
                     <span class="shrink-0 text-[9px] font-semibold tracking-wider px-1.5 py-0.5 rounded border {{ $market->data_status === 'live' ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--warn)] border-[var(--warn)]/25 bg-[var(--warn)]/10' }}">{{ strtoupper($market->data_status ?? 'demo') }}</span>
@@ -131,6 +143,18 @@
             @endforeach
         </div>
     </section>
+    <script>
+    function dashWatchlist(only) {
+        const a = document.getElementById('dashAllBtn'), w = document.getElementById('dashWatchBtn');
+        if (a && w) {
+            a.className = only ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] cursor-pointer transition' : 'px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--text)] text-[var(--base)] border-[var(--text)] cursor-pointer transition';
+            w.className = only ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--text)] text-[var(--base)] border-[var(--text)] cursor-pointer transition' : 'px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] cursor-pointer transition';
+        }
+        document.querySelectorAll('.dash-market-card').forEach(el => {
+            el.style.display = (!only || el.dataset.watched === '1') ? '' : 'none';
+        });
+    }
+    </script>
 
     <section class="grid grid-cols-1 xl:grid-cols-3 gap-5 pt-2">
         <div class="xl:col-span-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] overflow-hidden min-w-0">
@@ -154,14 +178,20 @@
                     </thead>
                     <tbody class="divide-y divide-[var(--line)]">
                         @forelse ($signals as $signal)
-                        @php $buy = $signal->direction === 'buy'; @endphp
+                        @php
+                            $buy = $signal->direction === 'buy';
+                            $isLimit = str_contains((string) $signal->note, '[LIMIT') || ($buy ? $signal->entry < ($signal->feed_price ?? $signal->entry) : $signal->entry > ($signal->feed_price ?? $signal->entry));
+                        @endphp
                         <tr class="hover:bg-[var(--raised)]/50 transition-colors">
                             <td class="px-5 py-3.5 font-semibold border-none"><a href="{{ route('markets.show', $signal->market) }}" class="text-inherit hover:text-[var(--brand)] no-underline">{{ $signal->market->symbol }}</a></td>
                             <td class="px-3 py-3.5 border-none">
                                 <span class="text-[11px] px-2 py-0.5 rounded border border-[var(--brand)]/25 bg-[var(--brand)]/10 text-[var(--brand)]">{{ $signal->strategy }}</span>
                                 @if($signal->is_primary) <span class="text-[11px] px-1 py-0.5 rounded border border-[var(--warn)]/25 bg-[var(--warn)]/10 text-[var(--warn)] ml-1">★</span> @endif
                             </td>
-                            <td class="px-3 py-3.5 border-none"><span class="text-[11px] font-semibold px-2 py-0.5 rounded border {{ $buy ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--down)] border-[var(--down)]/25 bg-[var(--down)]/10' }}">{{ strtoupper($signal->direction) }}</span></td>
+                            <td class="px-3 py-3.5 border-none whitespace-nowrap">
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded border {{ $buy ? 'text-[var(--up)] border-[var(--up)]/25 bg-[var(--up)]/10' : 'text-[var(--down)] border-[var(--down)]/25 bg-[var(--down)]/10' }}">{{ strtoupper($signal->direction) }}</span>
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ml-1 {{ $isLimit ? 'text-[var(--warn)] border-[var(--warn)]/30 bg-[var(--warn)]/10' : 'text-[var(--brand)] border-[var(--brand)]/30 bg-[var(--brand)]/10' }}">{{ $isLimit ? 'LIMIT' : 'NOW' }}</span>
+                            </td>
                             <td class="num px-3 py-3.5 text-right border-none">{{ number_format($signal->entry, $signal->market->precision()) }}</td>
                             <td class="num px-3 py-3.5 text-right text-[var(--down)] border-none">{{ number_format($signal->stop_loss, $signal->market->precision()) }}</td>
                             <td class="num px-3 py-3.5 text-right text-[var(--up)] border-none font-medium">{{ number_format($signal->take_profit, $signal->market->precision()) }}</td>

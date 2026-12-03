@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>@yield('title', 'Dashboard') · {{ config('app.name', 'Sdach KOFX') }}</title>
+  <title>@yield('title', 'Dashboard') · {{ config('app.name', 'SdachKoFX') }}</title>
 
   <!-- Only inject specific css if needed by child pages -->
   @stack('styles')
@@ -30,13 +30,6 @@
       }
     }
   </script>
-  <script>
-      (function () {
-        var t = localStorage.getItem('kofx-theme');
-        if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        document.documentElement.classList.toggle('light', t === 'light');
-      })();
-  </script>
   <style>
     :root {
       --base: #0A0D14;
@@ -49,6 +42,19 @@
       --up: #3DD68C;
       --down: #F0616D;
       --warn: #E5A155;
+      /* Shared compatibility tokens for partials */
+      --bg: var(--base);
+      --border: var(--line);
+      --text-2: var(--muted);
+      --text-3: var(--muted);
+      --blue: var(--brand);
+      --blue-soft: rgba(94, 159, 232, 0.14);
+      --green: var(--up);
+      --green-soft: rgba(61, 214, 140, 0.14);
+      --red: var(--down);
+      --red-soft: rgba(240, 97, 109, 0.14);
+      --orange: var(--warn);
+      --orange-soft: rgba(229, 161, 85, 0.14);
     }
 
     html.light {
@@ -62,6 +68,18 @@
       --up: #16A265;
       --down: #D9414F;
       --warn: #C57A22;
+      --bg: var(--base);
+      --border: var(--line);
+      --text-2: var(--muted);
+      --text-3: var(--muted);
+      --blue: var(--brand);
+      --blue-soft: rgba(39, 131, 222, 0.12);
+      --green: var(--up);
+      --green-soft: rgba(22, 162, 101, 0.12);
+      --red: var(--down);
+      --red-soft: rgba(217, 65, 79, 0.12);
+      --orange: var(--warn);
+      --orange-soft: rgba(197, 122, 34, 0.12);
     }
 
     body {
@@ -190,8 +208,8 @@
     <a href="{{ route('home') }}" class="flex items-center gap-2" style="text-decoration:none;">
       <span
         class="w-7 h-7 rounded-lg bg-[var(--brand)]/15 text-[var(--brand)] grid place-items-center text-[11px] font-bold">SK</span>
-      <span class="font-semibold tracking-tight text-[15px] no-underline">Sdach <span
-          class="text-[var(--muted)]">KOFX</span></span>
+      <span class="font-semibold tracking-tight text-[15px] no-underline text-[var(--text)]">Sdach<span
+          class="text-[var(--brand)]">KoFX</span></span>
     </a>
     <button id="mobileToggle" aria-label="Toggle menu" aria-expanded="false"
       class="w-11 h-11 -mr-2 grid place-items-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition bg-transparent border-none cursor-pointer">
@@ -215,7 +233,7 @@
     <div class="h-16 shrink-0 flex items-center gap-2.5 px-5 border-b border-[var(--line)]">
       <span
         class="w-8 h-8 rounded-lg bg-[var(--brand)]/15 text-[var(--brand)] grid place-items-center text-xs font-bold">SK</span>
-      <span class="font-semibold tracking-tight">Sdach <span class="text-[var(--muted)]">KOFX</span></span>
+      <span class="font-semibold tracking-tight text-[var(--text)]">Sdach<span class="text-[var(--brand)]">KoFX</span></span>
       <button id="sidebarClose" aria-label="Close menu"
         class="lg:hidden ml-auto w-9 h-9 grid place-items-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition bg-transparent border-none cursor-pointer">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -243,7 +261,7 @@
         Dashboard
       </a>
 
-      <a href="{{ route('terminal.show', \App\Models\Market::where('symbol', 'XAUUSD')->first() ?? \App\Models\Market::first()) }}"
+      <a href="{{ $navTerminalMarket ? route('terminal.show', $navTerminalMarket) : route('markets.index') }}"
         class="nav-link {{ request()->routeIs('terminal.*') ? 'active' : '' }} relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition no-underline"
         style="text-decoration:none;">
         <svg class="nav-icon w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -486,28 +504,57 @@
           <span class="relative w-1.5 h-1.5 rounded-full bg-[var(--up)] pulse"></span>
           <span class="text-[11px] text-[var(--muted)]">Live feed</span>
         </div>
-        <button
-          class="w-10 h-10 grid place-items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] transition cursor-pointer border-none"
-          aria-label="Notifications">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
-            <path d="M13.7 21a2 2 0 01-3.4 0" />
-          </svg>
-        </button>
-        <form method="POST" action="{{ route('signals.refresh') }}" class="m-0 flex">
+        <div class="relative">
+          <button type="button" id="notifToggle" aria-label="Notifications" aria-expanded="false"
+            class="relative w-10 h-10 grid place-items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--brand)]/40 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.7 21a2 2 0 01-3.4 0" />
+            </svg>
+            @if(isset($navRecentSignals) && $navRecentSignals->isNotEmpty())
+              <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--brand)]"></span>
+            @endif
+          </button>
+          <div id="notifMenu" class="hidden absolute right-0 mt-2 w-80 rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-2xl overflow-hidden z-50">
+            <div class="px-4 py-3 border-b border-[var(--line)] bg-[var(--base)]/50 flex items-center justify-between">
+              <span class="text-[12px] font-semibold">Latest Active Signals</span>
+              <a href="{{ route('signals.index') }}" class="text-[11px] text-[var(--brand)] no-underline hover:underline">View all</a>
+            </div>
+            <div class="divide-y divide-[var(--line)] max-h-72 overflow-y-auto thin-scroll">
+              @forelse($navRecentSignals ?? [] as $sig)
+                <a href="{{ route('markets.show', $sig->market) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-[var(--raised)]/60 transition no-underline text-inherit">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[12px] font-semibold">{{ $sig->market->symbol }}</span>
+                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded {{ $sig->direction === 'buy' ? 'text-[var(--up)] bg-[var(--up)]/12' : 'text-[var(--down)] bg-[var(--down)]/12' }}">{{ strtoupper($sig->direction) }}</span>
+                      <span class="text-[10px] text-[var(--muted)]">{{ $sig->strategy }}</span>
+                    </div>
+                    <span class="num text-[11px] text-[var(--muted)]">Entry {{ number_format($sig->entry, $sig->market->precision()) }}</span>
+                  </div>
+                  <span class="num text-[11px] font-semibold text-[var(--brand)]">{{ $sig->confidence }}%</span>
+                </a>
+              @empty
+                <p class="px-4 py-5 text-center text-[12px] text-[var(--muted)] m-0">No active signals yet.</p>
+              @endforelse
+            </div>
+          </div>
+        </div>
+        <form method="POST" action="{{ route('signals.refresh') }}" class="m-0 flex js-loading-form"
+          data-loading-title="Waiting..."
+          data-loading-subtitle="Analyzing market signals (SMC · ICT · MSNR) and refreshing live data...">
           @csrf
           @if(isset($market))
             <input type="hidden" name="symbol" value="{{ $market->symbol }}">
           @endif
-          <button type="submit"
-            class="h-10 inline-flex items-center gap-2.5 px-4 rounded-lg bg-[var(--brand)] text-white text-[13px] font-semibold hover:opacity-90 transition border-none cursor-pointer">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          <button type="submit" data-loading-text="Waiting..."
+            class="h-10 inline-flex items-center gap-2.5 px-4 rounded-lg bg-[var(--brand)] text-white text-[13px] font-semibold hover:opacity-90 transition border-none cursor-pointer disabled:opacity-70 disabled:cursor-wait">
+            <svg class="w-3.5 h-3.5 js-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 11-3-6.7" />
               <path d="M21 3v6h-6" />
             </svg>
-            Refresh signals
+            <span class="js-btn-label">Refresh signals</span>
           </button>
         </form>
       </div>
@@ -530,6 +577,21 @@
         </p>
       </div>
     </main>
+  </div>
+
+  <!-- Global Waiting / Loading Overlay -->
+  <div id="globalLoadingOverlay" role="status" aria-live="polite"
+    class="hidden fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center shadow-2xl space-y-4">
+      <div class="mx-auto w-12 h-12 rounded-full border-2 border-[var(--line)] border-t-[var(--brand)] animate-spin"></div>
+      <div class="space-y-1.5">
+        <p id="loadingOverlayTitle" class="text-[16px] font-bold text-[var(--text)] m-0">Waiting...</p>
+        <p id="loadingOverlaySubtitle" class="text-[12.5px] leading-relaxed text-[var(--muted)] m-0">Analyzing market signals. Please wait...</p>
+      </div>
+      <div class="h-1.5 w-full rounded-full bg-[var(--raised)] overflow-hidden">
+        <div class="h-full w-1/2 rounded-full bg-[var(--brand)] animate-pulse"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Scripts -->
@@ -566,9 +628,77 @@
       };
       paint();
       btn?.addEventListener('click', () => {
-        const light = document.documentElement.classList.toggle('light');
-        localStorage.setItem('kofx-theme', light ? 'light' : 'dark');
+        const next = document.documentElement.classList.contains('light') ? 'dark' : 'light';
+        if (window.fxSetTheme) {
+          window.fxSetTheme(next);
+        } else {
+          document.documentElement.classList.toggle('light', next === 'light');
+          localStorage.setItem('kofx-theme', next);
+        }
         paint();
+      });
+      window.addEventListener('kofx-theme-change', paint);
+    })();
+
+    // ---------- Notifications dropdown ----------
+    (function () {
+      const btn = document.getElementById('notifToggle');
+      const menu = document.getElementById('notifMenu');
+      if (!btn || !menu) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = menu.classList.toggle('hidden') === false;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target) && e.target !== btn) {
+          menu.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+
+    // ---------- Global Waiting / Loading State for Refresh Forms ----------
+    (function () {
+      const overlay = document.getElementById('globalLoadingOverlay');
+      const titleEl = document.getElementById('loadingOverlayTitle');
+      const subEl = document.getElementById('loadingOverlaySubtitle');
+      const spinnerSvg = '<svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>';
+
+      document.querySelectorAll('.js-loading-form').forEach((form) => {
+        form.addEventListener('submit', () => {
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) {
+            if (!btn.dataset.originalHtml) btn.dataset.originalHtml = btn.innerHTML;
+            const label = btn.dataset.loadingText || 'Waiting...';
+            btn.disabled = true;
+            btn.innerHTML = spinnerSvg + '<span>' + label + '</span>';
+          }
+
+          if (overlay) {
+            const symbolSelect = form.querySelector('select[name="symbol"], input[name="symbol"]');
+            const sym = symbolSelect ? String(symbolSelect.value || '').trim() : '';
+            if (titleEl) titleEl.textContent = form.dataset.loadingTitle || 'Waiting...';
+            if (subEl) {
+              subEl.textContent = (sym && sym !== 'ALL' && form.dataset.loadingSymbolPrefix)
+                ? form.dataset.loadingSymbolPrefix.replace(':symbol', sym)
+                : (form.dataset.loadingSubtitle || 'Please wait while we process your request...');
+            }
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+          }
+        });
+      });
+
+      window.addEventListener('pageshow', () => {
+        if (overlay) {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+        }
+        document.querySelectorAll('.js-loading-form button[type="submit"]').forEach((btn) => {
+          btn.disabled = false;
+          if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
+        });
       });
     })();
   </script>

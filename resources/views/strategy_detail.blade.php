@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{{ $publicStrategy->title }} · FX Command</title>
+    <title>{{ $publicStrategy->title }} · SdachKoFX</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/public.css') }}">
     <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
@@ -34,7 +34,7 @@
 <body class="public-body">
     <header class="public-nav">
         <a class="public-brand" href="{{ route('home') }}">
-            <span class="brand-mark">FX</span><strong>Command</strong>
+            <span class="brand-mark">SK</span><strong>SdachKoFX</strong>
         </a>
         <div class="nav-actions" style="margin-left: auto;">
             <button class="theme-toggle" type="button" aria-label="Toggle theme"><span class="theme-icon"></span></button>
@@ -80,9 +80,9 @@
     </div>
 
     <footer class="public-footer">
-        <a class="public-brand"><span class="brand-mark">FX</span><strong>Command</strong></a>
+        <a class="public-brand"><span class="brand-mark">SK</span><strong>SdachKoFX</strong></a>
         <p>Market analysis for education—not financial advice.</p>
-        <span>© {{ date('Y') }} FX Command</span>
+        <span>© {{ date('Y') }} SdachKoFX</span>
     </footer>
 
     <script src="{{ asset('js/public.js') }}" defer></script>
