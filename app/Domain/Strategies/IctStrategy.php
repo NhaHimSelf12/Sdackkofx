@@ -5,9 +5,7 @@ namespace App\Domain\Strategies;
 use App\Domain\Strategies\Concerns\UsesSwings;
 
 /**
- * ICT (Inner Circle Trader): detects unmitigated Fair Value Gaps (FVG).
- * - If price is inside/touching the FVG right now => immediate zone entry.
- * - If price has not retraced to the FVG yet => pre-planned Limit order.
+ * ICT (Inner Circle Trader): strict first-touch unmitigated Fair Value Gaps (FVG).
  */
 class IctStrategy implements StrategyInterface
 {
@@ -25,12 +23,12 @@ class IctStrategy implements StrategyInterface
 
     public function description(): string
     {
-        return 'Identifies unmitigated Fair Value Gaps (FVG) and draw on liquidity — entering immediately when price fills the gap or placing a pre-planned Limit order.';
+        return 'Identifies first-touch unmitigated Fair Value Gaps (FVG) aligned with dealing range liquidity — entering at the gap or pre-planning a Limit order.';
     }
 
     public function concepts(): array
     {
-        return ['Fair value gaps', 'Unmitigated imbalance', 'Premium / discount', 'Draw on liquidity', 'Limit & Zone entries'];
+        return ['Fair value gaps', 'First-touch imbalance', 'Premium / discount', 'Draw on liquidity', 'Limit & Zone entries'];
     }
 
     public function analyze(array $candles, ?string $preferredBias = null): ?array
@@ -40,7 +38,7 @@ class IctStrategy implements StrategyInterface
             return null;
         }
 
-        $recent = array_slice($candles, -80);
+        $recent = array_slice($candles, -60);
         $rangeHigh = (float) max(array_column($recent, 'high'));
         $rangeLow = (float) min(array_column($recent, 'low'));
         $rangeSpan = $rangeHigh - $rangeLow;
@@ -58,8 +56,13 @@ class IctStrategy implements StrategyInterface
         $ema20 = $this->ema($closes, 20);
         $ema50 = $this->ema($closes, 50);
 
-        $bullCandidate = $this->findBullishFvg($candles, $n, $close, $atr, $rangeHigh, $rangeLow, $rangeSpan, $ema20, $ema50);
-        $bearCandidate = $this->findBearishFvg($candles, $n, $close, $atr, $rangeHigh, $rangeLow, $rangeSpan, $ema20, $ema50);
+        $bullCandidate = $preferredBias === 'bearish'
+            ? null
+            : $this->findBullishFvg($candles, $n, $close, $atr, $rangeHigh, $rangeLow, $rangeSpan, $ema20, $ema50, $preferredBias);
+
+        $bearCandidate = $preferredBias === 'bullish'
+            ? null
+            : $this->findBearishFvg($candles, $n, $close, $atr, $rangeHigh, $rangeLow, $rangeSpan, $ema20, $ema50, $preferredBias);
 
         if ($preferredBias === 'bullish') {
             return $bullCandidate;
@@ -77,15 +80,20 @@ class IctStrategy implements StrategyInterface
         return $bullCandidate ?? $bearCandidate;
     }
 
-    private function findBullishFvg(array $candles, int $n, float $close, float $atr, float $rangeHigh, float $rangeLow, float $rangeSpan, float $ema20, float $ema50): ?array
+    private function findBullishFvg(array $candles, int $n, float $close, float $atr, float $rangeHigh, float $rangeLow, float $rangeSpan, float $ema20, float $ema50, ?string $preferredBias): ?array
     {
-        for ($i = $n - 1; $i >= max(2, $n - 80); $i--) {
+        $rangePct = (($close - $rangeLow) / $rangeSpan) * 100;
+        if ($preferredBias !== 'bullish' && $rangePct > 55) {
+            return null;
+        }
+
+        for ($i = $n - 1; $i >= max(2, $n - 45); $i--) {
             $a = $candles[$i - 2];
             $b = $candles[$i - 1];
             $c = $candles[$i];
 
             $bullGap = (float) $c['low'] - (float) $a['high'];
-            if ($bullGap < 0.1 * $atr || $b['close'] <= $b['open']) {
+            if ($bullGap < 0.22 * $atr || $bullGap > 2.5 * $atr || $b['close'] <= $b['open']) {
                 continue;
             }
 
@@ -93,21 +101,21 @@ class IctStrategy implements StrategyInterface
             $fvgHigh = (float) $c['low'];
             $fvgMid = ($fvgLow + $fvgHigh) / 2;
 
-            // Ensure FVG has not been invalidated by a close below fvgLow
-            $mitigated = false;
-            for ($k = $i + 1; $k < $n; $k++) {
-                if ($candles[$k]['close'] < $fvgLow) {
-                    $mitigated = true;
+            // Require unmitigated first-touch FVG (never deeply filled or closed below prior to now)
+            $alreadyUsed = false;
+            for ($k = $i + 1; $k < $n - 1; $k++) {
+                if ($candles[$k]['low'] <= $fvgLow + 0.25 * $bullGap || $candles[$k]['close'] < $fvgLow) {
+                    $alreadyUsed = true;
                     break;
                 }
             }
-            if ($mitigated || $close < $fvgLow || ($close - $fvgHigh) > 7.5 * $atr) {
+            if ($alreadyUsed || $close < $fvgLow || ($close - $fvgHigh) > 4.5 * $atr) {
                 continue;
             }
 
-            $inZone = $close <= $fvgHigh + 0.25 * $atr;
+            $inZone = $close <= $fvgHigh + 0.2 * $atr;
             $entry = $inZone ? $close : $fvgMid;
-            $stop = min($fvgLow, (float) $b['low']) - 0.5 * $atr;
+            $stop = min($fvgLow, (float) $b['low']) - 0.45 * $atr;
             $risk = $entry - $stop;
             if ($risk <= 0.0) {
                 continue;
@@ -119,12 +127,11 @@ class IctStrategy implements StrategyInterface
                 continue;
             }
 
-            $rangePct = (($close - $rangeLow) / $rangeSpan) * 100;
-            $confidence = 70
-                + ($bullGap >= 0.3 * $atr ? 6 : 2)
+            $confidence = 71
+                + ($bullGap >= 0.4 * $atr ? 6 : 2)
                 + ($inZone ? 6 : 2)
                 + ($ema20 > $ema50 ? 6 : 0)
-                + ($rr >= 2.2 ? 4 : 0);
+                + ($rr >= 2.2 ? 3 : 0);
 
             return [
                 'direction' => 'buy',
@@ -134,23 +141,28 @@ class IctStrategy implements StrategyInterface
                 'take_profit' => $target,
                 'confidence' => min(90, $confidence),
                 'note' => $inZone
-                    ? sprintf('Price inside unmitigated bullish FVG (%.5f–%.5f) at %.0f%% range; immediate Buy setup.', $fvgLow, $fvgHigh, $rangePct)
-                    : sprintf('Pre-planned ICT Buy Limit inside unmitigated bullish FVG (%.5f–%.5f); draw on liquidity %.5f.', $fvgLow, $fvgHigh, $target),
+                    ? sprintf('Price tapping unmitigated bullish FVG (%.5f–%.5f) at %.0f%% range; immediate Buy setup.', $fvgLow, $fvgHigh, $rangePct)
+                    : sprintf('Pre-planned ICT Buy Limit inside unmitigated bullish FVG (%.5f–%.5f); targeting %.5f.', $fvgLow, $fvgHigh, $target),
             ];
         }
 
         return null;
     }
 
-    private function findBearishFvg(array $candles, int $n, float $close, float $atr, float $rangeHigh, float $rangeLow, float $rangeSpan, float $ema20, float $ema50): ?array
+    private function findBearishFvg(array $candles, int $n, float $close, float $atr, float $rangeHigh, float $rangeLow, float $rangeSpan, float $ema20, float $ema50, ?string $preferredBias): ?array
     {
-        for ($i = $n - 1; $i >= max(2, $n - 80); $i--) {
+        $rangePct = (($close - $rangeLow) / $rangeSpan) * 100;
+        if ($preferredBias !== 'bearish' && $rangePct < 45) {
+            return null;
+        }
+
+        for ($i = $n - 1; $i >= max(2, $n - 45); $i--) {
             $a = $candles[$i - 2];
             $b = $candles[$i - 1];
             $c = $candles[$i];
 
             $bearGap = (float) $a['low'] - (float) $c['high'];
-            if ($bearGap < 0.1 * $atr || $b['close'] >= $b['open']) {
+            if ($bearGap < 0.22 * $atr || $bearGap > 2.5 * $atr || $b['close'] >= $b['open']) {
                 continue;
             }
 
@@ -158,20 +170,20 @@ class IctStrategy implements StrategyInterface
             $fvgLow = (float) $c['high'];
             $fvgMid = ($fvgLow + $fvgHigh) / 2;
 
-            $mitigated = false;
-            for ($k = $i + 1; $k < $n; $k++) {
-                if ($candles[$k]['close'] > $fvgHigh) {
-                    $mitigated = true;
+            $alreadyUsed = false;
+            for ($k = $i + 1; $k < $n - 1; $k++) {
+                if ($candles[$k]['high'] >= $fvgHigh - 0.25 * $bearGap || $candles[$k]['close'] > $fvgHigh) {
+                    $alreadyUsed = true;
                     break;
                 }
             }
-            if ($mitigated || $close > $fvgHigh || ($fvgLow - $close) > 7.5 * $atr) {
+            if ($alreadyUsed || $close > $fvgHigh || ($fvgLow - $close) > 4.5 * $atr) {
                 continue;
             }
 
-            $inZone = $close >= $fvgLow - 0.25 * $atr;
+            $inZone = $close >= $fvgLow - 0.2 * $atr;
             $entry = $inZone ? $close : $fvgMid;
-            $stop = max($fvgHigh, (float) $b['high']) + 0.5 * $atr;
+            $stop = max($fvgHigh, (float) $b['high']) + 0.45 * $atr;
             $risk = $stop - $entry;
             if ($risk <= 0.0) {
                 continue;
@@ -183,12 +195,11 @@ class IctStrategy implements StrategyInterface
                 continue;
             }
 
-            $rangePct = (($close - $rangeLow) / $rangeSpan) * 100;
-            $confidence = 70
-                + ($bearGap >= 0.3 * $atr ? 6 : 2)
+            $confidence = 71
+                + ($bearGap >= 0.4 * $atr ? 6 : 2)
                 + ($inZone ? 6 : 2)
                 + ($ema20 < $ema50 ? 6 : 0)
-                + ($rr >= 2.2 ? 4 : 0);
+                + ($rr >= 2.2 ? 3 : 0);
 
             return [
                 'direction' => 'sell',
@@ -198,8 +209,8 @@ class IctStrategy implements StrategyInterface
                 'take_profit' => $target,
                 'confidence' => min(90, $confidence),
                 'note' => $inZone
-                    ? sprintf('Price inside unmitigated bearish FVG (%.5f–%.5f) at %.0f%% range; immediate Sell setup.', $fvgLow, $fvgHigh, $rangePct)
-                    : sprintf('Pre-planned ICT Sell Limit inside unmitigated bearish FVG (%.5f–%.5f); draw on liquidity %.5f.', $fvgLow, $fvgHigh, $target),
+                    ? sprintf('Price tapping unmitigated bearish FVG (%.5f–%.5f) at %.0f%% range; immediate Sell setup.', $fvgLow, $fvgHigh, $rangePct)
+                    : sprintf('Pre-planned ICT Sell Limit inside unmitigated bearish FVG (%.5f–%.5f); targeting %.5f.', $fvgLow, $fvgHigh, $target),
             ];
         }
 

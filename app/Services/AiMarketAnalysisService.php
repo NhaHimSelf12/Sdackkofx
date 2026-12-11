@@ -129,10 +129,10 @@ class AiMarketAnalysisService
         );
 
         $geminiKey = config('services.gemini.key');
-        if ($geminiKey) {
+        if ($geminiKey && ! \Illuminate\Support\Facades\Cache::has('ai.gemini_cooldown')) {
             try {
                 $model = config('services.gemini.model', 'gemini-2.0-flash');
-                $response = Http::timeout(20)
+                $response = Http::timeout(6)
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$geminiKey}", [
                         'contents' => [
                             ['parts' => [['text' => $prompt]]]
@@ -142,16 +142,18 @@ class AiMarketAnalysisService
                 if ($response->successful()) {
                     return $response->json('candidates.0.content.parts.0.text');
                 }
+                \Illuminate\Support\Facades\Cache::put('ai.gemini_cooldown', true, now()->addMinutes(5));
             } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Cache::put('ai.gemini_cooldown', true, now()->addMinutes(5));
                 Log::warning('Gemini analysis failed', ['error' => $e->getMessage()]);
             }
         }
 
         $openaiKey = config('forex.openai_key');
-        if ($openaiKey) {
+        if ($openaiKey && ! \Illuminate\Support\Facades\Cache::has('ai.openai_cooldown')) {
             try {
                 $response = Http::withToken($openaiKey)
-                    ->timeout(20)
+                    ->timeout(6)
                     ->post('https://api.openai.com/v1/chat/completions', [
                         'model' => config('forex.openai_model', 'gpt-3.5-turbo'),
                         'messages' => [
@@ -163,7 +165,9 @@ class AiMarketAnalysisService
                 if ($response->successful()) {
                     return $response->json('choices.0.message.content');
                 }
+                \Illuminate\Support\Facades\Cache::put('ai.openai_cooldown', true, now()->addMinutes(5));
             } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Cache::put('ai.openai_cooldown', true, now()->addMinutes(5));
                 Log::warning('OpenAI analysis failed, using fallback', ['error' => $e->getMessage()]);
             }
         }
@@ -253,10 +257,13 @@ class AiMarketAnalysisService
         for ($i = $window; $i < $n - $window; $i++) {
             $isHigh = $isLow = true;
             for ($j = $i - $window; $j <= $i + $window; $j++) {
-                if ($candles[$j]['high'] > $candles[$i]['high']) {
+                if ($j === $i) {
+                    continue;
+                }
+                if ($j < $i ? $candles[$j]['high'] >= $candles[$i]['high'] : $candles[$j]['high'] > $candles[$i]['high']) {
                     $isHigh = false;
                 }
-                if ($candles[$j]['low'] < $candles[$i]['low']) {
+                if ($j < $i ? $candles[$j]['low'] <= $candles[$i]['low'] : $candles[$j]['low'] < $candles[$i]['low']) {
                     $isLow = false;
                 }
             }

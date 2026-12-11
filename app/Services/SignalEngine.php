@@ -138,15 +138,32 @@ class SignalEngine
             ]);
         }
 
-        // ONE clear decision per market: mark the strongest signal aligned with
-        // the strategy majority as the primary trade plan.
+        // ONE clear directional decision per market: expire opposing signals if neutral bias caused conflict,
+        // and mark the strongest aligned setup as the primary trade plan.
         if ($created !== []) {
-            $buys = count(array_filter($created, fn($s) => $s->direction === 'buy'));
-            $sells = count($created) - $buys;
-            $majority = $buys >= $sells ? 'buy' : 'sell';
-            $aligned = array_values(array_filter($created, fn($s) => $s->direction === $majority));
-            $pool = $aligned !== [] ? $aligned : $created;
-            usort($pool, fn($a, $b) => $b->confidence <=> $a->confidence);
+            $buyList = array_values(array_filter($created, fn ($s) => $s->direction === 'buy'));
+            $sellList = array_values(array_filter($created, fn ($s) => $s->direction === 'sell'));
+
+            if ($buyList !== [] && $sellList !== []) {
+                $buyScore = array_sum(array_map(fn ($s) => $s->confidence, $buyList));
+                $sellScore = array_sum(array_map(fn ($s) => $s->confidence, $sellList));
+                $majority = count($buyList) > count($sellList)
+                    ? 'buy'
+                    : (count($sellList) > count($buyList) ? 'sell' : ($buyScore >= $sellScore ? 'buy' : 'sell'));
+
+                $rejectedIds = array_map(
+                    fn ($s) => $s->id,
+                    $majority === 'buy' ? $sellList : $buyList
+                );
+                Signal::whereIn('id', $rejectedIds)->delete();
+                $created = $majority === 'buy' ? $buyList : $sellList;
+            } else {
+                $majority = $buyList !== [] ? 'buy' : 'sell';
+            }
+
+            $aligned = $created;
+            $pool = $created;
+            usort($pool, fn ($a, $b) => $b->confidence <=> $a->confidence);
             $primary = $pool[0];
             $agree = count($aligned);
             

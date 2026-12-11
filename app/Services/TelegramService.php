@@ -143,7 +143,7 @@ class TelegramService
         try {
             $url = "https://api.telegram.org/bot{$this->token}/sendMessage";
 
-            Http::post($url, [
+            Http::timeout(5)->post($url, [
                 'chat_id'    => $this->chatId,
                 'text'       => $text,
                 'parse_mode' => 'Markdown',

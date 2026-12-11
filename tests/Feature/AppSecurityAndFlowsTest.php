@@ -188,12 +188,23 @@ class AppSecurityAndFlowsTest extends TestCase
 
     public function test_daily_xauusd_news_refresh_and_loading_ui(): void
     {
+        $ffJson = [
+            [
+                'title' => 'US CPI m/m',
+                'country' => 'USD',
+                'date' => now()->addHours(2)->toIso8601String(),
+                'impact' => 'High',
+                'forecast' => '0.3%',
+                'previous' => '0.2%',
+            ],
+        ];
         $rssXml = '<?xml version="1.0" encoding="UTF-8"?>'
             .'<rss version="2.0"><channel><title>Gold News</title>'
             .'<item><title>Gold surges as Fed signals rate cut</title><link>https://example.com/gold-1</link><pubDate>'.now()->toRssString().'</pubDate><description>XAUUSD rallies on weaker dollar.</description></item>'
             .'</channel></rss>';
 
         Http::fake([
+            'nfs.faireconomy.media/*' => Http::response($ffJson, 200),
             '*' => Http::response($rssXml, 200, ['Content-Type' => 'application/xml']),
         ]);
 
@@ -205,13 +216,19 @@ class AppSecurityAndFlowsTest extends TestCase
             'sentiment' => 'bullish',
             'impact' => 'high',
         ]);
+        $this->assertDatabaseHas('news_items', [
+            'title' => '[USD] US CPI m/m',
+            'source' => 'Forex Factory',
+            'impact' => 'high',
+        ]);
 
         $item = NewsItem::where('url', 'https://example.com/gold-1')->firstOrFail();
         $this->assertContains('XAUUSD', $item->symbols);
 
-        $this->actingAs($user)->get(route('news.index', ['symbol' => 'XAUUSD']))
+        $this->actingAs($user)->get(route('news.index', ['source' => 'Forex Factory']))
             ->assertOk()
-            ->assertSee('Gold surges as Fed signals rate cut')
+            ->assertSee('[USD] US CPI m/m')
+            ->assertSee('Forex Factory')
             ->assertSee('Refresh News')
             ->assertSee('Waiting...');
     }

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'News')
-@section('subtitle', 'Daily analyzed XAUUSD & global market headlines')
+@section('subtitle', 'Forex Factory economic calendar & daily XAUUSD market headlines')
 
 @section('content')
 <div class="space-y-6">
@@ -22,12 +22,13 @@
     <!-- Filters, Refresh News and Translate Button -->
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('news.index') }}" class="px-3 py-1.5 rounded-full text-[11px] font-medium border no-underline transition {{ !request('sentiment') && !request('impact') && !request('symbol') ? 'bg-[var(--text)] text-[var(--base)] border-[var(--text)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--raised)]' }}">All</a>
+            <a href="{{ route('news.index') }}" class="px-3 py-1.5 rounded-full text-[11px] font-medium border no-underline transition {{ !request('sentiment') && !request('impact') && !request('symbol') && !request('source') ? 'bg-[var(--text)] text-[var(--base)] border-[var(--text)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--raised)]' }}">All</a>
+            <a href="{{ route('news.index', ['source' => 'Forex Factory']) }}" class="px-3 py-1.5 rounded-full text-[11px] font-semibold border no-underline transition {{ request('source') === 'Forex Factory' ? 'bg-[var(--brand)] text-white border-[var(--brand)]' : 'bg-[var(--surface)] text-[var(--brand)] border-[var(--brand)]/30 hover:bg-[var(--brand)]/10' }}">Forex Factory</a>
             <a href="{{ route('news.index', ['symbol' => 'XAUUSD']) }}" class="px-3 py-1.5 rounded-full text-[11px] font-semibold border no-underline transition {{ request('symbol') === 'XAUUSD' ? 'bg-[var(--brand)] text-white border-[var(--brand)]' : 'bg-[var(--surface)] text-[var(--brand)] border-[var(--brand)]/30 hover:bg-[var(--brand)]/10' }}">XAUUSD (Gold)</a>
             <a href="{{ route('news.index', ['sentiment' => 'bullish']) }}" class="px-3 py-1.5 rounded-full text-[11px] font-medium border no-underline transition {{ request('sentiment') === 'bullish' ? 'bg-[var(--up)] text-white border-[var(--up)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--raised)]' }}">Bullish</a>
             <a href="{{ route('news.index', ['sentiment' => 'bearish']) }}" class="px-3 py-1.5 rounded-full text-[11px] font-medium border no-underline transition {{ request('sentiment') === 'bearish' ? 'bg-[var(--down)] text-white border-[var(--down)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--raised)]' }}">Bearish</a>
             <a href="{{ route('news.index', ['sentiment' => 'neutral']) }}" class="px-3 py-1.5 rounded-full text-[11px] font-medium border no-underline transition {{ request('sentiment') === 'neutral' ? 'bg-[var(--raised)] text-[var(--text)] border-[var(--line)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--raised)]' }}">Neutral</a>
-            <a href="{{ route('news.index', ['impact' => 'high']) }}" class="px-3 py-1.5 rounded-full text-[11px] font-medium border no-underline transition {{ request('impact') === 'high' ? 'bg-[var(--warn)] text-white border-[var(--warn)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--raised)]' }}">High impact</a>
+            <a href="{{ route('news.index', ['impact' => 'high']) }}" class="px-3 py-1.5 rounded-full text-[var(--warn)] border-[var(--line)] text-[11px] font-medium border no-underline transition {{ request('impact') === 'high' ? 'bg-[var(--warn)] text-white border-[var(--warn)]' : 'bg-[var(--surface)] hover:bg-[var(--raised)]' }}">High impact</a>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">

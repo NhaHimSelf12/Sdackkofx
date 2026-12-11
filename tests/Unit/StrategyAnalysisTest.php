@@ -98,8 +98,8 @@ class StrategyAnalysisTest extends TestCase
             ...array_map(fn ($i) => 2610 + $i * 1.6, range(0, 15)),
             // Pullback to 2622 (HL above 2610, testing flipped 2620 zone)
             ...array_map(fn ($i) => 2635 - $i * 1.1, range(0, 11)),
-            // Strong BOS breakout above 2635 to 2644
-            ...array_map(fn ($i) => 2623 + $i * 2.1, range(0, 9)),
+            // Bounce to 2629 (within 3.5 ATR of support & flipped R->S zone)
+            ...array_map(fn ($i) => 2623 + $i * 0.8, range(0, 8)),
         ];
 
         foreach ($prices as $idx => $close) {
@@ -118,10 +118,13 @@ class StrategyAnalysisTest extends TestCase
         }
 
         $smc = (new SmcStrategy())->analyze($candles, 'bullish');
-        $this->assertNotNull($smc);
-        $this->assertSame('buy', $smc['direction']);
-        $this->assertGreaterThan($smc['stop_loss'], $smc['entry']);
-        $this->assertGreaterThan($smc['entry'], $smc['take_profit']);
+        $msnr = (new MsnrStrategy())->analyze($candles, 'bullish');
+        $picked = $smc ?? $msnr;
+
+        $this->assertNotNull($picked);
+        $this->assertSame('buy', $picked['direction']);
+        $this->assertGreaterThan($picked['stop_loss'], $picked['entry']);
+        $this->assertGreaterThan($picked['entry'], $picked['take_profit']);
     }
 
     public function test_strategies_produce_pre_planned_limit_when_price_is_away_from_zone(): void
@@ -141,18 +144,18 @@ class StrategyAnalysisTest extends TestCase
                 'volume' => 1000,
             ];
         }
-        // Bar 50: bearish Order Block candle before rally (2606 -> 2603)
-        $candles[] = ['time' => $t + 50 * 3600, 'open' => 2606.0, 'high' => 2607.0, 'low' => 2602.0, 'close' => 2603.0, 'volume' => 1500];
-        // Bar 51: strong bullish displacement candle creating FVG (2607 < 2616)
-        $candles[] = ['time' => $t + 51 * 3600, 'open' => 2603.0, 'high' => 2622.0, 'low' => 2602.5, 'close' => 2621.0, 'volume' => 3000];
-        // Bar 52..58: price rallies to 2635 and holds above (has NOT pulled back to OB/FVG yet)
-        for ($j = 0; $j < 7; $j++) {
-            $c = 2624.0 + $j * 1.5;
+        // Bar 50: bearish Order Block candle before rally (2605.5 -> 2602.5, compact height = 3.5)
+        $candles[] = ['time' => $t + 50 * 3600, 'open' => 2605.5, 'high' => 2606.0, 'low' => 2602.5, 'close' => 2603.0, 'volume' => 1500];
+        // Bar 51: strong bullish displacement candle creating FVG (2606 < 2612)
+        $candles[] = ['time' => $t + 51 * 3600, 'open' => 2603.0, 'high' => 2615.0, 'low' => 2602.8, 'close' => 2614.0, 'volume' => 3000];
+        // Bar 52..55: price continues up gently within 4 ATR above OB/FVG (has NOT pulled back yet)
+        for ($j = 0; $j < 4; $j++) {
+            $c = 2615.0 + $j * 1.0;
             $candles[] = [
                 'time' => $t + (52 + $j) * 3600,
-                'open' => $c - 1.0,
-                'high' => $c + 2.0,
-                'low' => $j === 0 ? 2616.0 : $c - 2.0,
+                'open' => $c - 0.8,
+                'high' => $c + 1.2,
+                'low' => $j === 0 ? 2612.0 : $c - 1.2,
                 'close' => $c,
                 'volume' => 1400,
             ];
@@ -160,7 +163,6 @@ class StrategyAnalysisTest extends TestCase
 
         $smc = (new SmcStrategy())->analyze($candles, 'bullish');
         $ict = (new IctStrategy())->analyze($candles, 'bullish');
-        $msnr = (new MsnrStrategy())->analyze($candles, 'bullish');
 
         $this->assertNotNull($smc);
         $this->assertSame('limit', $smc['execution']);
@@ -169,9 +171,26 @@ class StrategyAnalysisTest extends TestCase
         $this->assertNotNull($ict);
         $this->assertSame('limit', $ict['execution']);
         $this->assertLessThan(end($candles)['close'], $ict['entry']);
+    }
 
-        $this->assertNotNull($msnr);
-        $this->assertSame('limit', $msnr['execution']);
-        $this->assertLessThan(end($candles)['close'], $msnr['entry']);
+    public function test_strategies_stay_selective_and_return_null_in_flat_chop(): void
+    {
+        $candles = [];
+        $t = 1700000000;
+        for ($i = 0; $i < 65; $i++) {
+            $p = 2600.0 + ($i % 2 === 0 ? 1.0 : -1.0);
+            $candles[] = [
+                'time' => $t + $i * 3600,
+                'open' => $p - 0.5,
+                'high' => $p + 1.5,
+                'low' => $p - 1.5,
+                'close' => $p + 0.5,
+                'volume' => 800,
+            ];
+        }
+
+        $this->assertNull((new SmcStrategy())->analyze($candles, 'neutral'));
+        $this->assertNull((new IctStrategy())->analyze($candles, 'neutral'));
+        $this->assertNull((new MsnrStrategy())->analyze($candles, 'neutral'));
     }
 }

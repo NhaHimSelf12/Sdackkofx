@@ -100,7 +100,7 @@ class MarketDataService
         $response = Http::withHeaders([
             'User-Agent' => 'Mozilla/5.0 FXCommand/2.1',
             'Accept' => 'application/json',
-        ])->timeout(12)->retry(2, 250)->get($url, [
+        ])->timeout(7)->retry(1, 150)->get($url, [
             'interval' => $interval, 'range' => $range,
             'includePrePost' => 'false', 'events' => 'div,splits',
         ]);
@@ -149,7 +149,7 @@ class MarketDataService
             'indices' => $market->symbol,
             default => substr($market->symbol,0,3).'/'.substr($market->symbol,3),
         };
-        $response = Http::timeout(12)->get('https://api.twelvedata.com/time_series', [
+        $response = Http::timeout(7)->get('https://api.twelvedata.com/time_series', [
             'symbol'=>$symbol,'interval'=>$interval,'outputsize'=>$count,'apikey'=>config('forex.twelvedata_key'),
         ]);
         if (!$response->successful()) throw new \RuntimeException('HTTP '.$response->status());

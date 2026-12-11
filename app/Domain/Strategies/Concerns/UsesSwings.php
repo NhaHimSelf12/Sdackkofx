@@ -14,10 +14,13 @@ trait UsesSwings
         for ($i = $window; $i < $n - $window; $i++) {
             $isHigh = $isLow = true;
             for ($j = $i - $window; $j <= $i + $window; $j++) {
-                if ($candles[$j]['high'] > $candles[$i]['high']) {
+                if ($j === $i) {
+                    continue;
+                }
+                if ($j < $i ? $candles[$j]['high'] >= $candles[$i]['high'] : $candles[$j]['high'] > $candles[$i]['high']) {
                     $isHigh = false;
                 }
-                if ($candles[$j]['low'] < $candles[$i]['low']) {
+                if ($j < $i ? $candles[$j]['low'] <= $candles[$i]['low'] : $candles[$j]['low'] < $candles[$i]['low']) {
                     $isLow = false;
                 }
             }
