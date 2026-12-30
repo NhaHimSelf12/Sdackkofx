@@ -4,6 +4,11 @@
 @section('subtitle', 'Position sizing before every trade')
 
 @section('content')
+@if($errors->any())
+    <div class="mb-5 rounded-xl border border-[var(--down)]/25 bg-[var(--down)]/8 px-4 py-3.5 text-[13px] text-[var(--down)]">
+        {{ $errors->first() }}
+    </div>
+@endif
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
         <form method="POST" action="{{ route('risk.calculate') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-5">

@@ -40,6 +40,7 @@
 </head>
 
 <body class="auth-body">
+<button class="theme-toggle auth-theme-toggle" type="button" aria-label="Toggle theme"><span class="theme-icon"></span></button>
 	<div class="hero-bg-anim">
 		<svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">
 			<defs>

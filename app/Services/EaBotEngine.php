@@ -344,6 +344,7 @@ class EaBotEngine
 
         $signals = Signal::with('market')
             ->where('status', 'active')
+            ->where('strategy', '!=', 'TECH')
             ->where('data_status', '!=', 'demo')
             ->where('confidence', '>=', $config['min_confidence'])
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))

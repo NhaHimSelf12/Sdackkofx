@@ -331,7 +331,7 @@
 					news sentiment and disciplined risk.</p>
 				<div class="hero-actions">
 					@auth
-						<a class="btn btn-primary btn-large" href="{{ route('terminal.show', $markets->first()) }}">Launch
+						<a class="btn btn-primary btn-large" href="{{ $markets->first() ? route('terminal.show', $markets->first()) : route('dashboard') }}">Launch
 							terminal</a>
 					@else
 						<a class="btn btn-primary btn-large" href="{{ route('register') }}">Create trader account</a>
@@ -443,7 +443,7 @@
 				<article class="feature-card reveal">
 					<span>03</span>
 					<h3>Verified signals</h3>
-					<p>SMC, ICT, MSNR and technical confluence entries with SL, TP, confidence, source and expiry.</p>
+					<p>SMC, ICT and MSNR setups with SL, TP1/TP2/TP3, confidence, source and expiry.</p>
 				</article>
 				<article class="feature-card reveal">
 					<span>04</span>

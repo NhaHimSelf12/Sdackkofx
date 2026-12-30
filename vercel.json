@@ -8,6 +8,14 @@
     },
     "routes": [
         {
+            "src": "/favicon.ico",
+            "dest": "/public/favicon.ico"
+        },
+        {
+            "src": "/robots.txt",
+            "dest": "/public/robots.txt"
+        },
+        {
             "src": "/build/(.*)",
             "dest": "/public/build/$1"
         },
@@ -31,7 +39,7 @@
     "env": {
         "APP_ENV": "production",
         "APP_DEBUG": "false",
-        "CACHE_DRIVER": "array",
+        "CACHE_STORE": "array",
         "SESSION_DRIVER": "cookie",
         "SESSION_LIFETIME": "43200",
         "QUEUE_CONNECTION": "sync"

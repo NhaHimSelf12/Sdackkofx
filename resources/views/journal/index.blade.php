@@ -200,7 +200,19 @@
         </div>
 
         @if($trades->hasPages())
-            <div class="mt-4">{{ $trades->links() }}</div>
+            <div class="mt-4 flex items-center justify-between gap-4 px-4 py-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[12px]">
+                @if ($trades->onFirstPage())
+                    <span class="text-[var(--muted)] px-3 py-1.5 rounded-lg bg-[var(--base)] cursor-not-allowed">← Previous</span>
+                @else
+                    <a href="{{ $trades->previousPageUrl() }}" class="text-[var(--text)] px-3 py-1.5 rounded-lg bg-[var(--raised)] hover:bg-[var(--line)] transition no-underline">← Previous</a>
+                @endif
+                <span class="text-[var(--muted)]">Page <span class="num font-semibold text-[var(--text)]">{{ $trades->currentPage() }}</span> of <span class="num">{{ $trades->lastPage() }}</span></span>
+                @if ($trades->hasMorePages())
+                    <a href="{{ $trades->nextPageUrl() }}" class="text-[var(--text)] px-3 py-1.5 rounded-lg bg-[var(--raised)] hover:bg-[var(--line)] transition no-underline">Next →</a>
+                @else
+                    <span class="text-[var(--muted)] px-3 py-1.5 rounded-lg bg-[var(--base)] cursor-not-allowed">Next →</span>
+                @endif
+            </div>
         @endif
     </section>
 </div>

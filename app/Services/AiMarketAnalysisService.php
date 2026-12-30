@@ -31,7 +31,8 @@ class AiMarketAnalysisService
             $bias = ($facts['rsi'] < 32 || $facts['rsi'] > 55 || $facts['price'] > $facts['ema_fast'] || $facts['structure'] === 'bullish') ? 'neutral' : 'bearish';
         }
 
-        $confidence = (int) min(95, max(35,
+        $confidence = (int) min(95, max(
+            35,
             50
             + abs($facts['ema_gap_pct']) * 900
             + ($facts['structure'] === $bias ? 15 : -10)
@@ -66,7 +67,7 @@ class AiMarketAnalysisService
             $bias === 'bullish' && $confidence >= 70 => 'Clear BUY environment — EMA20 > EMA50, bullish swing structure, and healthy RSI.',
             $bias === 'bearish' && $confidence >= 70 => 'Clear SELL environment — EMA20 < EMA50, bearish swing structure, and healthy RSI.',
             $bias === 'neutral' => 'No clear edge right now — mixed trend/structure or stretched RSI. Staying flat is disciplined.',
-            default => ucfirst($bias).' bias with moderate conviction — wait for an SMC/ICT/MSNR pullback trigger.',
+            default => ucfirst($bias) . ' bias with moderate conviction — wait for an SMC/ICT/MSNR pullback trigger.',
         };
 
         $atrPct = $facts['price'] > 0 ? ($facts['atr'] / $facts['price']) * 100 : 0;
@@ -75,7 +76,7 @@ class AiMarketAnalysisService
             'checks' => [
                 ['label' => 'Trend', 'value' => $trendUp ? 'Up · EMA20 above EMA50' : 'Down · EMA20 below EMA50', 'state' => $trendUp ? 'up' : 'down'],
                 ['label' => 'Momentum', 'value' => sprintf('RSI %.0f · %s', $rsi, $rsiState), 'state' => $rsiState === 'healthy' ? ($trendUp ? 'up' : 'down') : 'warn'],
-                ['label' => 'Structure', 'value' => ucfirst($facts['structure']).' swing structure', 'state' => $facts['structure'] === 'bullish' ? 'up' : ($facts['structure'] === 'bearish' ? 'down' : 'warn')],
+                ['label' => 'Structure', 'value' => ucfirst($facts['structure']) . ' swing structure', 'state' => $facts['structure'] === 'bullish' ? 'up' : ($facts['structure'] === 'bearish' ? 'down' : 'warn')],
                 ['label' => 'Volatility', 'value' => sprintf('ATR14 %.2f%%', $atrPct), 'state' => $atrPct >= 0.08 ? 'info' : 'warn'],
                 ['label' => 'Key levels', 'value' => sprintf('S %s · R %s', $facts['supports'][0] ?? 'n/a', $facts['resistances'][0] ?? 'n/a'), 'state' => 'info'],
             ],
@@ -100,7 +101,7 @@ class AiMarketAnalysisService
         if (count($swingHighs) >= 2 && count($swingLows) >= 2) {
             $hh = end($swingHighs)['price'] > prev($swingHighs)['price'];
             $hl = end($swingLows)['price'] > prev($swingLows)['price'];
-            $structure = $hh && $hl ? 'bullish' : (! $hh && ! $hl ? 'bearish' : 'neutral');
+            $structure = $hh && $hl ? 'bullish' : (!$hh && !$hl ? 'bearish' : 'neutral');
         }
 
         return [
@@ -111,8 +112,8 @@ class AiMarketAnalysisService
             'rsi' => $this->rsi($closes, 14),
             'atr' => $this->atr($candles, 14),
             'structure' => $structure,
-            'supports' => collect($swingLows)->sortByDesc('time')->take(3)->pluck('price')->map(fn ($p) => round($p, 5))->values()->all(),
-            'resistances' => collect($swingHighs)->sortByDesc('time')->take(3)->pluck('price')->map(fn ($p) => round($p, 5))->values()->all(),
+            'supports' => collect($swingLows)->sortByDesc('time')->take(3)->pluck('price')->map(fn($p) => round($p, 5))->values()->all(),
+            'resistances' => collect($swingHighs)->sortByDesc('time')->take(3)->pluck('price')->map(fn($p) => round($p, 5))->values()->all(),
             'range_high' => max($highs),
             'range_low' => min($lows),
         ];
@@ -123,34 +124,58 @@ class AiMarketAnalysisService
         $prompt = sprintf(
             'You are a professional forex analyst. Write a concise 2-3 sentence market analysis without financial disclaimers. ' .
             '%s (%s). Price %.5f, EMA20 %.5f, EMA50 %.5f, RSI %.1f, structure %s, bias %s, nearest support %s, nearest resistance %s.',
-            $market->symbol, $market->name, $facts['price'], $facts['ema_fast'], $facts['ema_slow'],
-            $facts['rsi'], $facts['structure'], $bias,
-            $facts['supports'][0] ?? 'n/a', $facts['resistances'][0] ?? 'n/a'
+            $market->symbol,
+            $market->name,
+            $facts['price'],
+            $facts['ema_fast'],
+            $facts['ema_slow'],
+            $facts['rsi'],
+            $facts['structure'],
+            $bias,
+            $facts['supports'][0] ?? 'n/a',
+            $facts['resistances'][0] ?? 'n/a'
         );
 
         $geminiKey = config('services.gemini.key');
-        if ($geminiKey && ! \Illuminate\Support\Facades\Cache::has('ai.gemini_cooldown')) {
-            try {
-                $model = config('services.gemini.model', 'gemini-2.0-flash');
-                $response = Http::timeout(6)
-                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$geminiKey}", [
-                        'contents' => [
-                            ['parts' => [['text' => $prompt]]]
-                        ]
-                    ]);
-
-                if ($response->successful()) {
-                    return $response->json('candidates.0.content.parts.0.text');
+        if ($geminiKey && !\Illuminate\Support\Facades\Cache::has('ai.gemini_cooldown')) {
+            $models = array_values(array_unique(array_filter([
+                (string) config('services.gemini.model', 'gemini-4-neon'),
+                ...(array) config('services.gemini.vision_fallbacks', ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest']),
+            ])));
+            $allFailed = true;
+            foreach ($models as $model) {
+                if (\Illuminate\Support\Facades\Cache::has("ai.gemini_cooldown.{$model}")) {
+                    continue;
                 }
-                \Illuminate\Support\Facades\Cache::put('ai.gemini_cooldown', true, now()->addMinutes(5));
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Cache::put('ai.gemini_cooldown', true, now()->addMinutes(5));
-                Log::warning('Gemini analysis failed', ['error' => $e->getMessage()]);
+                try {
+                    $response = Http::timeout(6)
+                        ->withHeaders(['x-goog-api-key' => $geminiKey])
+                        ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
+                            'contents' => [
+                                ['role' => 'user', 'parts' => [['text' => $prompt]]],
+                            ],
+                        ]);
+
+                    if ($response->successful()) {
+                        $text = $response->json('candidates.0.content.parts.0.text');
+                        if (is_string($text) && trim($text) !== '') {
+                            return trim($text);
+                        }
+                    }
+                    if ($response->status() === 429) {
+                        \Illuminate\Support\Facades\Cache::put("ai.gemini_cooldown.{$model}", true, now()->addMinutes(5));
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning("Gemini analysis failed ({$model})", ['error' => $e->getMessage()]);
+                }
+            }
+            if ($allFailed) {
+                \Illuminate\Support\Facades\Cache::put('ai.gemini_cooldown', true, now()->addMinutes(3));
             }
         }
 
         $openaiKey = config('forex.openai_key');
-        if ($openaiKey && ! \Illuminate\Support\Facades\Cache::has('ai.openai_cooldown')) {
+        if ($openaiKey && !\Illuminate\Support\Facades\Cache::has('ai.openai_cooldown')) {
             try {
                 $response = Http::withToken($openaiKey)
                     ->timeout(6)

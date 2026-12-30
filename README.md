@@ -1,182 +1,84 @@
-# FX Command — Forex Management System (Laravel 12)
+# SdachKoFX — Institutional Forex & XAUUSD Trading Management System
 
-A forex management system built with **Laravel 12** (also works on Laravel 11) featuring:
+**SdachKoFX** is a Laravel 12 trading intelligence, market analysis, journaling, and EA automation platform focused on institutional price action concepts (**SMC**, **ICT**, and **MSNR**) across Gold (`XAUUSD`), major Forex pairs, Crypto, and Indices.
 
-- **AI market analysis** — per-market bias, confidence score and key levels. Uses OpenAI when an API key is set, otherwise falls back to a built-in technical engine (EMA trend, RSI, market structure).
-- **News analysis** — financial news feed with sentiment (bullish / bearish / neutral) and impact scoring per symbol.
-- **Strategy engine** — pluggable strategies: **SMC** (Smart Money Concepts: BOS/CHoCH, order blocks, liquidity sweeps), **ICT** (fair value gaps, kill zones, premium/discount), **MSNR** (market structure + support/resistance). Add your own by implementing `StrategyInterface`.
-- **Verified-feed entry signals** — buy/sell signals with entry, stop-loss, take-profit, risk:reward, confidence, market-data source, generation time and expiry. Demo feeds are blocked from signal generation.
-- **All markets watchlist** — XAUUSD, BTCUSD, EURUSD, GBPUSD, USDJPY, ETHUSD, US30 and more (add any symbol).
-- **V3 trading terminal** — dependency-free interactive M1/M5/M15/H1/H4/D1 candlestick canvas, five-second refresh, candle countdown, OHLC crosshair, volume, FVG zones, volume profile, automatic trendlines and buy/sell markers.
-- **Accounts & admin** — secure login/register, trader/admin roles and an admin control center.
-- **Trading journal** — trade planning, performance history, win rate, net P/L and average R.
-- **Risk calculator** — balance/risk/stop-loss based lot-size estimation.
-- **Personal watchlists** — each user can save preferred markets.
+## Core Features
+
+- **Institutional Signal Engine (`SMC` · `ICT` · `MSNR`)**:
+  - Selective Two-Mode analysis: **NOW** (immediate zone entry when price is currently reacting inside an active Order Block / FVG / Key S&R level) and **LIMIT** (pre-analyzed limit setups waiting for price to reach institutional POIs).
+  - HTF trend confluence and anti-contradiction filtering so markets don't emit conflicting simultaneous Buy/Sell signals.
+  - Live signal tracking (`forex:track-signals`) with Entry, TP1, TP2, Full TP (`won`), and SL (`lost`) updates plus Telegram alerts.
+- **Gemini 4 Neon Chart & Breaking News Vision Analyzer**:
+  - Upload, drag-and-drop, or paste (`Ctrl+V`) any screenshot directly on the Signals page — TradingView/MT5 charts, breaking economic news (NFP, CPI, FOMC, Forex Factory), or any image.
+  - Powered by `gemini-4-neon` (with automatic live Gemini vision fallback), delivering BUY/SELL decisions, Entry/SL/TP1/TP2/TP3 plans, Khmer + English Entry Reasons, and persisted analysis history in Neon PostgreSQL.
+- **Live Market News & Forex Factory Calendar**:
+  - Daily XAUUSD & USD news aggregation with **Forex Factory** weekly economic calendar integration (`High` / `Medium` / `Low` impact events).
+  - Sentiment tagging (`bullish` / `bearish` / `neutral`) and Khmer (`km`) translation support with automatic rate-limit resilience.
+- **Trading Terminal, Journal & Risk Calculator**:
+  - Live multi-timeframe chart terminal, AI market analysis (Gemini / OpenAI with deterministic fallback), and watchlist pinning.
+  - Full Trade Journal CRUD with automatic R-multiple calculation, execution scoring, and 1-click **`+ Plan`** import from Signals.
+  - Contract-accurate Risk & Position Size Calculator (`EURUSD`, JPY pairs, `XAUUSD` 100 oz, `XAGUSD` 5,000 oz, Crypto, Indices).
+- **EA Bot Engine & Admin Control Center**:
+  - Configurable automated strategy bot engine (`forex:ea-run`), Public Strategies / Lessons library with image upload, role-based access control, user search, and live system telemetry.
+  - Synchronized Dark/Light mode (`SdachKoFX`), Email/Password + Google OAuth + Forgot/Reset Password, and custom branded error pages (`403`, `404`, `500`).
 
 ---
 
-## Requirements
-
-- PHP 8.2+ with `sqlite3` extension (or MySQL)
-- Composer
-
-## Installation
+## Local Setup
 
 ```bash
-# 1. Unzip and enter the project
-cd forex-management-system
-
-# 2. Install Laravel 12 dependencies
 composer install
-
-# 3. Environment and SQLite
+npm install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
-
-# 4. Create all tables + demo admin, markets, strategies, news and signals
 php artisan migrate --seed
-
-# 5. Run a fresh market scan
-php artisan forex:feed-check --fresh   # confirm prices are LIVE/DELAYED, not DEMO
-php artisan forex:scan
-
-# 6. Start the website
 php artisan serve
 ```
 
-Open http://localhost:8000 for the public frontend. User login opens the protected dashboard and Trading Terminal.
-
-Log in with:
-
-- **Admin email:** `admin@fxcommand.test`
-- **Password:** `password`
-
-Change this password before deployment. New traders can also use the Register page.
-
-## Troubleshooting
-
-**“Your requirements could not be resolved… affected by security advisories (PKSA-…)”**
-
-Your Composer blocks package versions that have known security advisories, and all plain
-Laravel 11 releases have advisories filed against them. Two ways to fix it:
-
-1. **Recommended:** use Laravel 12 — this project's `composer.json` already requires
-   `laravel/framework: ^12.0`, so just run `composer update` (or create the fresh app with
-   `composer create-project laravel/laravel:^12.0`). Make sure you are on PHP 8.2+.
-2. If you must stay on Laravel 11, allow insecure versions in `composer.json`:
-
-```json
-"config": {
-    "audit": {
-        "block-insecure": false
-    }
-}
-```
-
-Then run `composer update` again.
-
-## Optional API keys (`.env`)
-
-| Key | Purpose | Fallback when empty |
-|---|---|---|
-| `OPENAI_API_KEY` | LLM-written market analysis | Built-in technical engine |
-| `TWELVEDATA_API_KEY` | Live OHLC candles & prices | Yahoo delayed feed, then clearly-labelled demo fallback |
-| `NEWSAPI_KEY` | Live financial news | Seeded demo news |
-
-## Useful commands
+Optional frontend build (Vite / Tailwind):
 
 ```bash
-php artisan forex:feed-check --fresh # show actual price source/status/errors
-php artisan forex:scan            # generate signals from verified feeds
-php artisan forex:signal-check    # inspect active signal source and expiry
-php artisan forex:scan XAUUSD     # scan a single symbol
-php artisan db:seed               # reseed demo data
+npm run dev
+# or for production:
+npm run build
 ```
 
-## Project structure
+---
 
-```
-app/
-  Console/Commands/ScanMarkets.php      # forex:scan
-  Domain/Strategies/                    # SMC, ICT, MSNR + StrategyInterface
-  Http/Controllers/                     # Dashboard, Markets, Signals, News, Strategies + API
-  Models/                               # Market, Signal, NewsItem, Strategy, Trendline
-  Services/                             # AiMarketAnalysisService, NewsAnalysisService,
-                                        # MarketDataService, SignalEngine, TrendlineDetector
-config/forex.php
-database/migrations/                    # markets, signals, news_items, strategies, trendlines
-database/seeders/
-resources/views/                        # Blade UI (dark trading theme)
-routes/web.php  routes/api.php
-public/css/app.css
-```
+## Environment Variables
 
-## Adding a strategy
+| Variable | Description |
+| :--- | :--- |
+| `APP_NAME` | Application brand name (`SdachKoFX`) |
+| `DB_CONNECTION` / `DB_URL` | `sqlite`, `mysql`, or `pgsql` (e.g., Neon PostgreSQL) |
+| `TWELVEDATA_API_KEY` | Live market candles via Twelve Data (falls back to public feeds if omitted) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` / `GEMINI_VISION_MODEL` | Primary AI & Multimodal Vision provider (`gemini-4-neon` with automatic fallback) |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | Secondary AI analysis provider (`gpt-4o-mini`) |
+| `NEWSAPI_KEY` | Optional extra financial news source alongside Forex Factory & RSS feeds |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | Google OAuth sign-in |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram alerts for live XAUUSD signal tracking |
+| `IMGBB_API_KEY` | Image hosting for Public Strategies & Lessons uploads |
+| `CRON_SECRET` | Shared secret token required for `/api/cron/*` endpoints |
+| `MAIL_MAILER` / `MAIL_*` | SMTP/mail settings for password reset emails |
 
-Create a class in `app/Domain/Strategies` implementing `StrategyInterface`, then register it in `StrategyRegistry::all()`. It will automatically appear on the Strategies page and be used by the signal engine.
+---
 
-## Market feed status
+## Artisan Commands & External Cron Endpoints
 
-- **LIVE / TWELVEDATA:** API-key feed.
-- **DELAYED / YAHOO:** public feed, normally delayed; XAUUSD uses COMEX Gold futures (`GC=F`) as a transparent proxy.
-- **DEMO:** both remote providers failed. The UI displays a prominent warning and the value must not be used for trading.
+For serverless deployments (such as Vercel + Neon PostgreSQL), configure an external cron service to call the secured endpoints with header `X-Cron-Secret: <CRON_SECRET>` (or `?token=<CRON_SECRET>`):
 
-Always run `php artisan forex:feed-check --fresh` after installation and before trusting displayed prices.
+| Endpoint | Artisan Command | Purpose |
+| :--- | :--- | :--- |
+| `GET /api/cron/scan?symbol=XAUUSD` | `php artisan forex:scan` | Scan markets (`XAUUSD`, specific symbol, or `ALL`) for SMC / ICT / MSNR setups |
+| `GET /api/cron/track` | `php artisan forex:track-signals` | Track active signals against live prices (`won` / `lost` + Telegram alerts) |
+| `GET /api/cron/ea-run` | `php artisan forex:ea-run` | Run active EA Bot instances |
 
-## Trading Terminal data behavior
+---
 
-The terminal requests a fresh candle snapshot every five seconds and updates without a page reload. M1/M5 candles require a provider that supports intraday history. This creates a TradingView-like experience, but true tick-by-tick WebSocket streaming for XAUUSD/Forex still requires a broker or Twelve Data WebSocket subscription. The UI never labels Yahoo delayed data as live.
-
-Included terminal overlays:
-
-- Bullish and bearish FVG zones
-- Buy-side and sell-side swing trendlines
-- Candle volume and price-binned volume profile
-- Active BUY/SELL entry markers
-- Exact countdown to the next M1/M5/M15/H1/H4/D1 candle
-- Feed status and explicit DEMO warning
-
-## One clear decision per market (V4)
-
-Every scan marks exactly one **★ PRIMARY** signal per market: the highest-confidence signal that agrees with the strategy majority, boosted by confluence. The Trading Terminal shows it as a “Primary trade plan” card (direction, entry, SL, TP, R:R, confidence, validity time) plus a market-analysis checklist (Trend / Momentum / Structure / Key levels) with a plain-language verdict. Other entries are listed as supporting confluence only.
-
-## EA Bots (V5, admin only)
-
-Admins get an **EA Bots** page in the sidebar to run automated paper-trading robots on top of the signal engine. Four modes:
-
-| Mode | Pace | Timeframe focus | Entry rule |
-| --- | --- | --- | --- |
-| Scalping | up to 20 positions/day | M1 | SMC style: buys discount pullbacks at swing lows, sells premium rallies at swing highs — never chases breakouts |
-| High & Low | 5–6 positions/day | M15 | Market entry on breaks/rejections of the session high and low |
-| Day Trade | 2–3 positions/day | H1 | Waits for a confirmed ★ PRIMARY setup, min 72% |
-| Swing Trade | 1–2 positions/day | H4 | Highest conviction ★ PRIMARY only, min 78% |
-
-Money management follows the account balance ($10–$5000): risk per trade = equity × risk % (0.25–5%), position units = risk ÷ stop distance — small accounts trade small, big accounts trade proportionally bigger. Bots track equity, daily quota, win rate and PnL, and can be paused, resumed, run on demand or deleted.
-
-Scalping and High & Low bots read live M1/M15 candles directly and enter **at the current market price** the moment a setup appears — they do not wait for the slower H1 signal scan. Day Trade and Swing bots deliberately wait for confirmed ★ PRIMARY signals.
-
-**Honest by design:** bots are paper-trading only. They never place real broker orders, refuse to enter on DEMO feed data, and never settle trades against demo prices. Scheduling runs them every minute via `php artisan schedule:work` (or the production cron), and you can trigger them manually with `php artisan forex:ea-run`.
-
-## Dark & light mode (V4)
-
-Every page has a theme toggle (sidebar, public navbar and auth pages). The choice is saved in the browser, follows the OS preference by default, and the terminal chart re-renders with theme-matched colors.
-
-## Signal automation
-
-Signals are generated from SMC, ICT, MSNR and TECH technical-confluence models. The engine refuses to generate signals when a market is on the DEMO feed. To run automatic five-minute scans:
+## Running Tests
 
 ```bash
-# Local development
-php artisan schedule:work
-
-# Production cron (run every minute)
-* * * * * cd /path/to/forex-management-system && php artisan schedule:run >> /dev/null 2>&1
+php vendor/phpunit/phpunit/phpunit
 ```
 
-You can also press **Refresh signals** in the dashboard or Signals page. Verify results with `php artisan forex:signal-check`.
-
-> **Disclaimer:** signals and analysis are for information/education only and are not financial advice.
-   
-    
- 
+The test suite uses an in-memory SQLite database (`phpunit.xml`) and covers strategy signal generation (`SMC` / `ICT` / `MSNR`), Risk Calculator math, auth/password-reset flows, Admin security & self-demotion guards, Trade Journal CRUD, live signal tracking, and Forex Factory / XAUUSD news refresh.

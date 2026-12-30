@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Forgot Password · SdachKoFX</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/v2.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
+    <script src="{{ asset('js/theme.js') }}"></script>
+</head>
+<body class="auth-body">
+    <button class="theme-toggle auth-theme-toggle" type="button" aria-label="Toggle theme"><span class="theme-icon"></span></button>
+    <div class="auth-shell" style="position:relative; z-index:10;">
+        <div class="auth-brand">
+            <span class="brand-mark">SK</span>
+            <div><strong>SdachKoFX</strong><div class="muted">Account Recovery</div></div>
+        </div>
+        <div class="card auth-card">
+            <h1>Reset your password</h1>
+            <p class="muted">Enter your email address and we will send you a password reset link.</p>
+            @if(session('status'))
+                <div class="alert alert-success" style="background:var(--green-soft); color:var(--green); padding:12px; border-radius:8px; margin-bottom:14px;">{{ session('status') }}</div>
+            @endif
+            @if($errors->any())
+                <div class="alert alert-error">{{ $errors->first() }}</div>
+            @endif
+            <form method="POST" action="{{ route('password.email') }}" class="form-stack">
+                @csrf
+                <label>Email
+                    <input class="input" type="email" name="email" value="{{ old('email') }}" required autofocus>
+                </label>
+                <button class="btn btn-primary" type="submit">Send reset link</button>
+            </form>
+            <p class="auth-switch">Remembered your password? <a href="{{ route('login') }}">Back to sign in</a></p>
+        </div>
+    </div>
+</body>
+</html>

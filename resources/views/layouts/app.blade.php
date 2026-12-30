@@ -211,15 +211,42 @@
       <span class="font-semibold tracking-tight text-[15px] no-underline text-[var(--text)]">Sdach<span
           class="text-[var(--brand)]">KoFX</span></span>
     </a>
-    <button id="mobileToggle" aria-label="Toggle menu" aria-expanded="false"
-      class="w-11 h-11 -mr-2 grid place-items-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition bg-transparent border-none cursor-pointer">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round">
-        <line x1="3" y1="6" x2="21" y2="6" />
-        <line x1="3" y1="12" x2="21" y2="12" />
-        <line x1="3" y1="18" x2="21" y2="18" />
-      </svg>
-    </button>
+    <div class="flex items-center gap-1">
+      <a href="{{ route('signals.index') }}" aria-label="Latest signals"
+        class="relative w-10 h-10 grid place-items-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition no-underline">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+          <path d="M13.7 21a2 2 0 01-3.4 0" />
+        </svg>
+        @if(isset($navRecentSignals) && $navRecentSignals->isNotEmpty())
+          <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[var(--brand)]"></span>
+        @endif
+      </a>
+      <form method="POST" action="{{ route('signals.refresh') }}" class="m-0 flex js-loading-form"
+        data-loading-title="Waiting..."
+        data-loading-subtitle="Analyzing market signals (SMC · ICT · MSNR)...">
+        @csrf
+        @if(isset($market))
+          <input type="hidden" name="symbol" value="{{ $market->symbol }}">
+        @endif
+        <button type="submit" data-loading-text="..." aria-label="Refresh signals"
+          class="w-10 h-10 grid place-items-center rounded-lg text-[var(--brand)] hover:bg-[var(--brand)]/12 transition bg-transparent border-none cursor-pointer">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 11-3-6.7" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
+      </form>
+      <button id="mobileToggle" aria-label="Toggle menu" aria-expanded="false"
+        class="w-11 h-11 -mr-2 grid place-items-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition bg-transparent border-none cursor-pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+    </div>
   </div>
 
   <div id="sidebarOverlay"

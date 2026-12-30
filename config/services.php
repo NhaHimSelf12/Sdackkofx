@@ -18,8 +18,15 @@ return [
     ],
 
     'gemini' => [
-        'key'   => env('GEMINI_API_KEY', ''),
-        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+        'key'              => env('GEMINI_API_KEY', ''),
+        'model'            => env('GEMINI_MODEL', 'gemini-4-neon'),
+        'vision_model'     => env('GEMINI_VISION_MODEL', 'gemini-4-neon'),
+        'vision_fallbacks' => [
+            'gemini-3.5-flash-lite',
+            'gemini-flash-lite-latest',
+            'gemini-3.8-flash',
+            'gemini-flash-latest',
+        ],
     ],
 
     'cron' => [

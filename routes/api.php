@@ -5,7 +5,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('markets/{market:symbol}')->group(function () {
+Route::prefix('markets/{market:symbol}')->middleware('throttle:60,1')->group(function () {
     Route::get('/candles', [ChartDataController::class, 'candles'])->name('api.candles');
     Route::get('/trendlines', [ChartDataController::class, 'trendlines'])->name('api.trendlines');
     Route::get('/analysis', [ChartDataController::class, 'analysis'])->name('api.analysis');
@@ -13,7 +13,7 @@ Route::prefix('markets/{market:symbol}')->group(function () {
 
 $verifyCron = function (Request $request): bool {
     $secret = (string) config('services.cron.secret', '');
-    $token = (string) $request->query('token', '');
+    $token = (string) ($request->header('X-Cron-Secret') ?: $request->query('token', ''));
 
     return $secret !== '' && hash_equals($secret, $token);
 };
@@ -22,9 +22,12 @@ Route::get('/cron/scan', function (Request $request) use ($verifyCron) {
     if (! $verifyCron($request)) {
         return response('Unauthorized', 401);
     }
-    Artisan::call('forex:scan', ['symbol' => 'XAUUSD']);
 
-    return response()->json(['status' => 'success']);
+    $symbol = strtoupper(trim((string) $request->query('symbol', 'XAUUSD')));
+    $params = $symbol === 'ALL' ? [] : ['symbol' => $symbol];
+    Artisan::call('forex:scan', $params);
+
+    return response()->json(['status' => 'success', 'symbol' => $symbol]);
 });
 
 Route::get('/cron/track', function (Request $request) use ($verifyCron) {
@@ -32,6 +35,15 @@ Route::get('/cron/track', function (Request $request) use ($verifyCron) {
         return response('Unauthorized', 401);
     }
     Artisan::call('forex:track-signals');
+
+    return response()->json(['status' => 'success']);
+});
+
+Route::get('/cron/ea-run', function (Request $request) use ($verifyCron) {
+    if (! $verifyCron($request)) {
+        return response('Unauthorized', 401);
+    }
+    Artisan::call('forex:ea-run');
 
     return response()->json(['status' => 'success']);
 });

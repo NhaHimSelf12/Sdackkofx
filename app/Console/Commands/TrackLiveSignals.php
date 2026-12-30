@@ -70,6 +70,7 @@ class TrackLiveSignals extends Command
                 if ($hitSL && !$signal->hit_sl) {
                     $signal->hit_sl = true;
                     $signal->is_closed = true;
+                    $signal->status = 'lost';
                     $dirty = true;
                     if (strtoupper($market->symbol) === 'XAUUSD') {
                         $telegram->sendStatusAlert($signal, 'sl');
@@ -85,6 +86,7 @@ class TrackLiveSignals extends Command
                         $signal->hit_tp2 = true; // Assume TP2 is hit if Full TP is hit
                         $signal->hit_tp1 = true;
                         $signal->is_closed = true;
+                        $signal->status = 'won';
                         $dirty = true;
                         if (strtoupper($market->symbol) === 'XAUUSD') {
                             $telegram->sendStatusAlert($signal, 'tp');

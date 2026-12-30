@@ -11,6 +11,9 @@
 
     <form action="{{ route('admin.public-strategies.update', $publicStrategy) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-6">
         @csrf @method('PUT')
+        @if($errors->any())
+            <div class="rounded-xl border border-[var(--down)]/25 bg-[var(--down)]/8 px-4 py-3 text-[13px] text-[var(--down)]">{{ $errors->first() }}</div>
+        @endif
         
         <div class="flex flex-col gap-2">
             <label class="text-[12px] font-semibold text-[var(--muted)] uppercase tracking-wider">Title</label>

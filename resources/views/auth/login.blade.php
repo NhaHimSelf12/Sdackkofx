@@ -7,6 +7,7 @@
 </style>
 </head>
 <body class="auth-body">
+<button class="theme-toggle auth-theme-toggle" type="button" aria-label="Toggle theme"><span class="theme-icon"></span></button>
 <div class="hero-bg-anim">
 	<svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">
 		<defs>
@@ -57,11 +58,16 @@
 <div class="auth-shell" style="position:relative; z-index:10;">
 <div class="auth-brand"><span class="brand-mark">SK</span><div><strong>SdachKoFX</strong><div class="muted">Professional Market Intelligence</div></div></div>
 <div class="card auth-card"><h1>Welcome back</h1><p class="muted">Access your dashboard, signals and trading journal.</p>
+@if(session('status'))<div class="alert alert-success" style="background:var(--green-soft); color:var(--green); padding:10px 12px; border-radius:8px; margin-bottom:12px;">{{ session('status') }}</div>@endif
+@if(session('error'))<div class="alert alert-error">{{ session('error') }}</div>@endif
 @if($errors->any())<div class="alert alert-error">{{ $errors->first() }}</div>@endif
 <form method="POST" action="{{ route('login.submit') }}" class="form-stack">@csrf
 <label>Email<input class="input" type="email" name="email" value="{{ old('email') }}" required autofocus></label>
 <label>Password<input class="input" type="password" name="password" required></label>
-<label class="check"><input type="checkbox" name="remember" value="1"> Remember me</label>
+<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+    <label class="check" style="margin:0;"><input type="checkbox" name="remember" value="1"> Remember me</label>
+    <a href="{{ route('password.request') }}" style="font-size:12px; color:var(--blue); text-decoration:none;">Forgot password?</a>
+</div>
 <button class="btn btn-primary" type="submit">Sign in</button></form>
 <div style="margin: 16px 0; text-align: center; color: var(--text-3); font-size: 13px; position: relative;">
     <span style="background: var(--card); padding: 0 10px; position: relative; z-index: 1;">or</span>

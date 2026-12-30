@@ -232,4 +232,170 @@ class AppSecurityAndFlowsTest extends TestCase
             ->assertSee('Refresh News')
             ->assertSee('Waiting...');
     }
+
+    public function test_risk_calculator_rejects_stop_loss_equal_to_entry_and_calculates_xauusd_accurately(): void
+    {
+        $user = $this->makeUser('trader');
+        $gold = Market::create(['symbol' => 'XAUUSD', 'name' => 'Gold / US Dollar', 'category' => 'metals', 'price' => 2650]);
+
+        $this->actingAs($user)->post(route('risk.calculate'), [
+            'market_id' => $gold->id,
+            'balance' => 10000,
+            'risk_pct' => 1,
+            'entry' => 2650,
+            'stop_loss' => 2650,
+        ])->assertSessionHasErrors('stop_loss');
+
+        $this->actingAs($user)->post(route('risk.calculate'), [
+            'market_id' => $gold->id,
+            'balance' => 10000,
+            'risk_pct' => 1,
+            'entry' => 2650,
+            'stop_loss' => 2640,
+        ])->assertOk()->assertSee('0.1');
+    }
+
+    public function test_admin_prevents_self_demotion_and_supports_user_search(): void
+    {
+        $admin = $this->makeUser('admin', ['name' => 'Master Admin', 'email' => 'boss@sdachkofx.test']);
+        $trader = $this->makeUser('trader', ['name' => 'Dara Trader', 'email' => 'dara@sdachkofx.test']);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.role', $admin), ['role' => 'trader'])
+            ->assertRedirect()
+            ->assertSessionHas('warning');
+        $this->assertSame('admin', $admin->fresh()->role);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.role', $trader), ['role' => 'admin'])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertSame('admin', $trader->fresh()->role);
+
+        $this->actingAs($admin)
+            ->get(route('admin.index', ['q' => 'Dara']))
+            ->assertOk()
+            ->assertSee('Dara Trader')
+            ->assertDontSee('boss@sdachkofx.test');
+    }
+
+    public function test_public_strategy_show_admin_route_is_not_exposed(): void
+    {
+        $admin = $this->makeUser('admin');
+        $strategy = PublicStrategy::create(['title' => 'Liquidity Sweep', 'description' => 'Notes', 'images' => []]);
+
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.public-strategies.show'));
+        $this->actingAs($admin)
+            ->get('/admin/public-strategies/'.$strategy->id)
+            ->assertMethodNotAllowed();
+    }
+
+    public function test_forgot_and_reset_password_pages_render_and_validate(): void
+    {
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('SdachKoFX');
+
+        $this->get(route('password.reset', ['token' => 'sample-token', 'email' => 'trader@sdachkofx.test']))
+            ->assertOk()
+            ->assertSee('SdachKoFX')
+            ->assertSee('trader@sdachkofx.test');
+
+        $this->post(route('password.email'), ['email' => 'not-an-email'])
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_cron_ea_run_and_header_secret_authentication(): void
+    {
+        config(['services.cron.secret' => 'my-secret-token']);
+
+        $this->get('/api/cron/ea-run')->assertUnauthorized();
+        $this->withHeader('X-Cron-Secret', 'my-secret-token')
+            ->get('/api/cron/ea-run')
+            ->assertOk()
+            ->assertJson(['status' => 'success']);
+    }
+
+    public function test_track_live_signals_marks_won_on_tp_and_lost_on_sl(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
+
+        $this->app->instance(\App\Services\MarketDataService::class, new class extends \App\Services\MarketDataService
+        {
+            public function candles(Market $market, string $timeframe = 'H1', ?int $count = null, bool $fresh = false): array
+            {
+                return [];
+            }
+        });
+
+        $gold = Market::create(['symbol' => 'XAUUSD', 'name' => 'Gold', 'category' => 'metals', 'price' => 2680]);
+        $winSignal = Signal::create([
+            'market_id' => $gold->id,
+            'strategy' => 'SMC',
+            'timeframe' => 'H1',
+            'direction' => 'buy',
+            'entry' => 2650,
+            'stop_loss' => 2640,
+            'take_profit' => 2675,
+            'risk_reward' => 2.5,
+            'confidence' => 82,
+            'status' => 'active',
+            'hit_entry' => true,
+            'is_closed' => false,
+        ]);
+
+        $eur = Market::create(['symbol' => 'EURUSD', 'name' => 'Euro', 'category' => 'forex', 'price' => 1.0780]);
+        $lossSignal = Signal::create([
+            'market_id' => $eur->id,
+            'strategy' => 'ICT',
+            'timeframe' => 'H1',
+            'direction' => 'buy',
+            'entry' => 1.0850,
+            'stop_loss' => 1.0800,
+            'take_profit' => 1.0950,
+            'risk_reward' => 2.0,
+            'confidence' => 75,
+            'status' => 'active',
+            'hit_entry' => true,
+            'is_closed' => false,
+        ]);
+
+        Artisan::call('forex:track-signals');
+
+        $winSignal->refresh();
+        $lossSignal->refresh();
+
+        $this->assertTrue((bool) $winSignal->hit_tp);
+        $this->assertTrue((bool) $winSignal->is_closed);
+        $this->assertSame('won', $winSignal->status);
+
+        $this->assertTrue((bool) $lossSignal->hit_sl);
+        $this->assertTrue((bool) $lossSignal->is_closed);
+        $this->assertSame('lost', $lossSignal->status);
+    }
+
+    public function test_journal_create_prefills_from_signal_query_params_and_custom_404_renders_brand(): void
+    {
+        $user = $this->makeUser('trader');
+        $gold = Market::create(['symbol' => 'XAUUSD', 'name' => 'Gold / US Dollar', 'category' => 'metals', 'price' => 2650]);
+
+        $this->actingAs($user)->get(route('journal.create', [
+            'market_id' => $gold->id,
+            'direction' => 'buy',
+            'strategy' => 'SMC',
+            'timeframe' => 'H1',
+            'entry' => '2650.5',
+            'stop_loss' => '2640.0',
+            'take_profit' => '2675.0',
+            'setup_notes' => 'SMC Order Block retest',
+        ]))->assertOk()
+            ->assertSee('2650.5')
+            ->assertSee('2640.0')
+            ->assertSee('2675.0')
+            ->assertSee('SMC Order Block retest');
+
+        $this->get('/non-existent-route-sdachkofx')
+            ->assertNotFound()
+            ->assertSee('SdachKoFX');
+    }
 }
