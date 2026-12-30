@@ -100,5 +100,6 @@
             if (event.key === "Escape") closeModal();
         });
     </script>
+    @include('partials.christmas_fx')
 </body>
 </html>

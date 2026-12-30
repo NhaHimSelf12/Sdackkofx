@@ -141,6 +141,7 @@
 			<p class="auth-switch">Already registered? <a href="{{ route('login') }}">Sign in</a></p>
 		</div>
 	</div>
+	@include('partials.christmas_fx')
 </body>
 
 </html>

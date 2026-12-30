@@ -35,5 +35,6 @@
             <p class="auth-switch">Remembered your password? <a href="{{ route('login') }}">Back to sign in</a></p>
         </div>
     </div>
+    @include('partials.christmas_fx')
 </body>
 </html>

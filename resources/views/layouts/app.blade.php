@@ -207,7 +207,14 @@
     class="lg:hidden fixed top-0 left-0 w-full z-50 h-14 flex items-center justify-between px-4 border-b border-[var(--line)] bg-[var(--base)]/90 backdrop-blur-xl">
     <a href="{{ route('home') }}" class="flex items-center gap-2" style="text-decoration:none;">
       <span
-        class="w-7 h-7 rounded-lg bg-[var(--brand)]/15 text-[var(--brand)] grid place-items-center text-[11px] font-bold">SK</span>
+        class="kofx-santa-wrap w-7 h-7 rounded-lg bg-[var(--brand)]/15 text-[var(--brand)] grid place-items-center text-[11px] font-bold">
+        <svg class="kofx-santa-hat" viewBox="0 0 32 26" fill="none" aria-hidden="true">
+          <path d="M4 20C7 8 17 3 26 9C22 10 20 14 21 19H4Z" fill="#E11D48"/>
+          <rect x="2" y="18" width="21" height="5" rx="2.5" fill="#FFFFFF"/>
+          <circle cx="27" cy="10" r="3" fill="#FFFFFF"/>
+        </svg>
+        SK
+      </span>
       <span class="font-semibold tracking-tight text-[15px] no-underline text-[var(--text)]">Sdach<span
           class="text-[var(--brand)]">KoFX</span></span>
     </a>
@@ -259,7 +266,14 @@
 
     <div class="h-16 shrink-0 flex items-center gap-2.5 px-5 border-b border-[var(--line)]">
       <span
-        class="w-8 h-8 rounded-lg bg-[var(--brand)]/15 text-[var(--brand)] grid place-items-center text-xs font-bold">SK</span>
+        class="kofx-santa-wrap w-8 h-8 rounded-lg bg-[var(--brand)]/15 text-[var(--brand)] grid place-items-center text-xs font-bold">
+        <svg class="kofx-santa-hat" viewBox="0 0 32 26" fill="none" aria-hidden="true">
+          <path d="M4 20C7 8 17 3 26 9C22 10 20 14 21 19H4Z" fill="#E11D48"/>
+          <rect x="2" y="18" width="21" height="5" rx="2.5" fill="#FFFFFF"/>
+          <circle cx="27" cy="10" r="3" fill="#FFFFFF"/>
+        </svg>
+        SK
+      </span>
       <span class="font-semibold tracking-tight text-[var(--text)]">Sdach<span class="text-[var(--brand)]">KoFX</span></span>
       <button id="sidebarClose" aria-label="Close menu"
         class="lg:hidden ml-auto w-9 h-9 grid place-items-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition bg-transparent border-none cursor-pointer">
@@ -625,6 +639,7 @@
   <script src="{{ asset('js/app.js') }}" defer></script>
   @stack('scripts')
   @include('partials.support_modal')
+  @include('partials.christmas_fx')
 
   <script>
     // ---------- Mobile drawer ----------

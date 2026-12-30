@@ -48,5 +48,6 @@
 
     <script src="{{ asset('js/public.js') }}" defer></script>
     @include('partials.support_modal')
+    @include('partials.christmas_fx')
 </body>
 </html>

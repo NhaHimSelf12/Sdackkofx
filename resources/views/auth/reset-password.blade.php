@@ -38,5 +38,6 @@
             </form>
         </div>
     </div>
+    @include('partials.christmas_fx')
 </body>
 </html>

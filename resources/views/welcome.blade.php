@@ -660,6 +660,7 @@
 			</div>
 		</a>
 	</div>
+	@include('partials.christmas_fx', ['dockPosition' => 'left'])
 </body>
 
 </html>
