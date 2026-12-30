@@ -35,12 +35,12 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Optional frontend build (Vite / Tailwind):
+Optional frontend build (Vite / Tailwind — script named `vite:build` so Vercel PHP deployment does not expect a static `dist/` folder):
 
 ```bash
 npm run dev
-# or for production:
-npm run build
+# or for local Vite build:
+npm run vite:build
 ```
 
 ---
