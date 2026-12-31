@@ -161,15 +161,30 @@
     $aPrec = $activeAnalysis->market ? $activeAnalysis->market->precision() : 2;
     $aTypeLabel = match($activeAnalysis->image_type) {
         'news' => 'MAJOR NEWS AI',
-        'chart' => 'CHART VISION',
+        'chart' => 'PRO CHART MARKUP',
         default => 'IMAGE AI',
+    };
+    $aAnnotations = $activeAnalysis->chart_annotations;
+    $hasAnnotations = is_array($aAnnotations) && !empty($aAnnotations['plot_box']);
+    $aBreakdown = is_array($activeAnalysis->analysis_breakdown) ? $activeAnalysis->analysis_breakdown : [];
+    $entryStatus = strtoupper((string) ($aBreakdown['entry_status'] ?? ''));
+    $statusLabel = match($entryStatus) {
+        'WAIT_PULLBACK' => 'WAIT FOR KEY ENTRY PULLBACK',
+        'READY_CONFIRM' => 'IN ENTRY ZONE · CONFIRM & ENTER',
+        'NO_TRADE' => 'STAND ASIDE · NO CLEAN SETUP',
+        default => null,
+    };
+    $statusTone = match($entryStatus) {
+        'WAIT_PULLBACK' => 'text-[var(--warn)] border-[var(--warn)]/35 bg-[var(--warn)]/12',
+        'READY_CONFIRM' => 'text-[var(--up)] border-[var(--up)]/35 bg-[var(--up)]/12',
+        default => 'text-[var(--muted)] border-[var(--line)] bg-[var(--raised)]',
     };
   @endphp
   <section class="rounded-2xl border border-[var(--brand)]/35 bg-[var(--surface)] overflow-hidden shadow-xl">
     <div class="px-5 py-3.5 border-b border-[var(--line)] bg-[var(--base)]/50 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--brand)] text-white">{{ $aTypeLabel }}</span>
-        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--raised)] text-[var(--muted)]">{{ strtoupper($activeAnalysis->model_used ?? 'GEMINI-4-NEON') }}</span>
+        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--raised)] text-[var(--text)]">{{ strtoupper($activeAnalysis->model_used ?? 'GEMINI-4-NEON') }}</span>
         @if($activeAnalysis->detected_symbol)
           <span class="num text-[12px] font-bold text-[var(--text)]">{{ $activeAnalysis->detected_symbol }}</span>
         @endif
@@ -190,14 +205,51 @@
       </div>
     </div>
 
+    @if(!empty($aBreakdown['fallback_notice']))
+    <div class="px-5 py-2.5 border-b border-[var(--line)] bg-[var(--brand)]/6 flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-[var(--brand)] mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <p class="text-[11.5px] leading-relaxed text-[var(--muted)] m-0">{{ $aBreakdown['fallback_notice'] }}</p>
+    </div>
+    @endif
+
     <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
       @if($activeAnalysis->image_url)
-      <div class="lg:col-span-4 space-y-2">
-        <button type="button" onclick="openVisionLightbox('{{ e($activeAnalysis->image_url) }}')"
-          class="w-full p-0 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--base)] cursor-zoom-in block group">
-          <img src="{{ $activeAnalysis->image_url }}" alt="Uploaded screenshot" class="w-full max-h-64 object-contain group-hover:opacity-90 transition">
-        </button>
-        <p class="text-[10.5px] text-center text-[var(--muted)] m-0">Click image to enlarge</p>
+      <div class="lg:col-span-6 space-y-2.5 {{ $hasAnnotations ? 'js-chart-annotator' : '' }}" @if($hasAnnotations) data-annotations='@json($aAnnotations)' @endif>
+        @if($hasAnnotations)
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--base)]/70">
+          <div class="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--raised)] border border-[var(--line)]">
+            <button type="button" data-mode="annotated" class="js-markup-mode h-6 px-2.5 rounded-md text-[10.5px] font-semibold bg-[var(--brand)] text-white border-none cursor-pointer transition">Annotated</button>
+            <button type="button" data-mode="original" class="js-markup-mode h-6 px-2.5 rounded-md text-[10.5px] font-semibold text-[var(--muted)] bg-transparent border-none cursor-pointer transition">Original</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" data-layer="zones" class="js-layer-toggle h-6 px-2 rounded border border-[var(--line)] bg-[var(--raised)] text-[10px] font-semibold text-[var(--text)] cursor-pointer transition" title="Toggle Order Block & FVG Zones">OB/FVG</button>
+            <button type="button" data-layer="levels" class="js-layer-toggle h-6 px-2 rounded border border-[var(--line)] bg-[var(--raised)] text-[10px] font-semibold text-[var(--text)] cursor-pointer transition" title="Toggle BOS, CHoCH & Liquidity Levels">Levels</button>
+            <button type="button" data-layer="trendlines" class="js-layer-toggle h-6 px-2 rounded border border-[var(--line)] bg-[var(--raised)] text-[10px] font-semibold text-[var(--text)] cursor-pointer transition" title="Toggle Trendlines">Trend</button>
+            <button type="button" data-layer="plan" class="js-layer-toggle h-6 px-2 rounded border border-[var(--line)] bg-[var(--raised)] text-[10px] font-semibold text-[var(--text)] cursor-pointer transition" title="Toggle Entry, SL & TP1-3 Box">SL/TP</button>
+            <button type="button" data-layer="path" class="js-layer-toggle h-6 px-2 rounded border border-[var(--line)] bg-[var(--raised)] text-[10px] font-semibold text-[var(--text)] cursor-pointer transition" title="Toggle Projected Price Path Arrow">Arrow</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="js-zoom-annotated h-6 px-2.5 rounded-md border border-[var(--line)] bg-[var(--raised)] text-[10.5px] font-semibold text-[var(--text)] hover:border-[var(--brand)] cursor-pointer transition">Zoom</button>
+            <button type="button" class="js-download-annotated h-6 px-2.5 rounded-md border border-[var(--brand)]/40 bg-[var(--brand)]/15 text-[10.5px] font-semibold text-[var(--brand)] hover:bg-[var(--brand)]/25 cursor-pointer transition">Download PNG</button>
+          </div>
+        </div>
+        @endif
+
+        <div class="relative rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--base)] flex items-center justify-center">
+          <div class="relative inline-block max-w-full">
+            <img src="{{ $activeAnalysis->image_url }}" alt="Uploaded screenshot"
+              class="{{ $hasAnnotations ? 'js-annotated-img js-zoom-annotated' : '' }} block max-w-full max-h-[540px] w-auto h-auto object-contain cursor-zoom-in"
+              @if(!$hasAnnotations) onclick="openVisionLightbox('{{ e($activeAnalysis->image_url) }}')" @endif>
+            @if($hasAnnotations)
+              <canvas class="js-annotated-canvas absolute inset-0 w-full h-full pointer-events-none"></canvas>
+            @endif
+          </div>
+        </div>
+
+        <p class="text-[10.5px] text-center text-[var(--muted)] m-0">
+          {{ $hasAnnotations ? 'Pro Analyst Markup · Click chart or Zoom for full screen · Download PNG to save marked chart' : 'Click image to enlarge' }}
+        </p>
+
         @if($activeAnalysis->user_note)
           <div class="rounded-lg border border-[var(--line)] bg-[var(--base)]/60 px-3 py-2 text-[11.5px] text-[var(--muted)]">
             <span class="font-semibold text-[var(--text)]">Your note:</span> {{ $activeAnalysis->user_note }}
@@ -206,9 +258,9 @@
       </div>
       @endif
 
-      <div class="{{ $activeAnalysis->image_url ? 'lg:col-span-8' : 'lg:col-span-12' }} space-y-4">
+      <div class="{{ $activeAnalysis->image_url ? 'lg:col-span-6' : 'lg:col-span-12' }} space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="space-y-1">
+          <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-[14px] font-extrabold tracking-wide px-3 py-1 rounded-lg border {{ $aBadgeClass }}">
                 {{ $aIsBuy ? 'BUY' : ($aIsSell ? 'SELL' : 'NEUTRAL / INFO') }}
@@ -216,9 +268,15 @@
               <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border {{ $activeAnalysis->execution === 'limit' ? 'text-[var(--warn)] border-[var(--warn)]/30 bg-[var(--warn)]/10' : 'text-[var(--brand)] border-[var(--brand)]/30 bg-[var(--brand)]/10' }}">
                 {{ strtoupper($activeAnalysis->execution ?? 'NOW') }}
               </span>
+              @if(!empty($aBreakdown['market_bias']))
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border border-[var(--line)] bg-[var(--raised)] text-[var(--muted)]">Bias: {{ $aBreakdown['market_bias'] }}</span>
+              @endif
               <span class="num text-[12px] font-semibold text-[var(--muted)]">Confidence: <span class="text-[var(--text)]">{{ $activeAnalysis->confidence }}%</span></span>
             </div>
-            <h3 class="text-[15px] font-bold text-[var(--text)] m-0 pt-1">{{ $activeAnalysis->headline }}</h3>
+            @if($statusLabel)
+              <span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-wide px-2.5 py-1 rounded-md border {{ $statusTone }}">{{ $statusLabel }}</span>
+            @endif
+            <h3 class="text-[15px] font-bold text-[var(--text)] m-0 pt-0.5">{{ $activeAnalysis->headline }}</h3>
           </div>
 
           @if($activeAnalysis->entry && $activeAnalysis->stop_loss && $activeAnalysis->take_profit)
@@ -238,14 +296,18 @@
         </div>
 
         @if($activeAnalysis->entry && $activeAnalysis->stop_loss && $activeAnalysis->take_profit)
-        <dl class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 m-0">
-          <div class="rounded-lg border border-[var(--line)] bg-[var(--base)]/60 px-3 py-2">
-            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">Entry</dt>
-            <dd class="num text-[13px] font-bold text-[var(--text)] m-0 mt-0.5">{{ number_format($activeAnalysis->entry, $aPrec) }}</dd>
+        <dl class="grid grid-cols-2 sm:grid-cols-3 gap-2 m-0">
+          <div class="rounded-lg border border-[var(--brand)]/35 bg-[var(--brand)]/8 px-3 py-2">
+            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--brand)] font-semibold m-0">Key Entry</dt>
+            <dd class="num text-[13.5px] font-bold text-[var(--text)] m-0 mt-0.5">{{ number_format($activeAnalysis->entry, $aPrec) }}</dd>
+          </div>
+          <div class="rounded-lg border border-[var(--down)]/30 bg-[var(--down)]/8 px-3 py-2">
+            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--down)] font-semibold m-0">Stop Loss</dt>
+            <dd class="num text-[13.5px] font-bold text-[var(--down)] m-0 mt-0.5">{{ number_format($activeAnalysis->stop_loss, $aPrec) }}</dd>
           </div>
           <div class="rounded-lg border border-[var(--line)] bg-[var(--base)]/60 px-3 py-2">
-            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">Stop Loss</dt>
-            <dd class="num text-[13px] font-bold text-[var(--down)] m-0 mt-0.5">{{ number_format($activeAnalysis->stop_loss, $aPrec) }}</dd>
+            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">Risk : Reward</dt>
+            <dd class="num text-[13.5px] font-bold text-[var(--brand)] m-0 mt-0.5">1 : {{ number_format($activeAnalysis->risk_reward ?? 2.0, 1) }}</dd>
           </div>
           <div class="rounded-lg border border-[var(--line)] bg-[var(--base)]/60 px-3 py-2">
             <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">TP1</dt>
@@ -255,15 +317,23 @@
             <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">TP2</dt>
             <dd class="num text-[13px] font-semibold text-[var(--up)]/85 m-0 mt-0.5">{{ number_format($activeAnalysis->tp2 ?? $activeAnalysis->take_profit, $aPrec) }}</dd>
           </div>
-          <div class="rounded-lg border border-[var(--line)] bg-[var(--base)]/60 px-3 py-2">
-            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">TP3 (Full)</dt>
+          <div class="rounded-lg border border-[var(--up)]/30 bg-[var(--up)]/8 px-3 py-2">
+            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--up)] font-semibold m-0">TP3 (Full)</dt>
             <dd class="num text-[13px] font-bold text-[var(--up)] m-0 mt-0.5">{{ number_format($activeAnalysis->take_profit, $aPrec) }}</dd>
           </div>
-          <div class="rounded-lg border border-[var(--line)] bg-[var(--base)]/60 px-3 py-2">
-            <dt class="text-[9.5px] uppercase tracking-wider text-[var(--muted)] m-0">Risk : Reward</dt>
-            <dd class="num text-[13px] font-bold text-[var(--brand)] m-0 mt-0.5">1 : {{ number_format($activeAnalysis->risk_reward ?? 2.0, 1) }}</dd>
-          </div>
         </dl>
+        @endif
+
+        <!-- Pre-Entry Confirmation Checklist -->
+        @if(!empty($aBreakdown['entry_checklist']))
+        <div class="rounded-xl border border-[var(--up)]/30 bg-[var(--up)]/8 px-4 py-3.5 space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--up)] m-0">Pre-Entry Checklist · លក្ខខណ្ឌត្រូវពិនិត្យមុនចូលផ្សារ</p>
+          <ol class="m-0 pl-5 space-y-1.5 text-[12.5px] text-[var(--text)] leading-relaxed">
+            @foreach($aBreakdown['entry_checklist'] as $step)
+              <li>{{ $step }}</li>
+            @endforeach
+          </ol>
+        </div>
         @endif
 
         <!-- Entry Reason Box -->
@@ -272,9 +342,27 @@
           <div class="text-[13px] leading-relaxed text-[var(--text)] whitespace-pre-line">{{ $activeAnalysis->entry_reason }}</div>
         </div>
 
+        <!-- Structured Market Structure & Liquidity/Zones Breakdown -->
+        @if(!empty($aBreakdown['market_structure']) || !empty($aBreakdown['liquidity_and_zones']))
+        <div class="grid grid-cols-1 gap-2.5">
+          @if(!empty($aBreakdown['market_structure']))
+          <div class="rounded-xl border border-[var(--line)] bg-[var(--base)]/50 px-3.5 py-3 space-y-1">
+            <p class="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--muted)] m-0">1. Market Structure &amp; Trend · រចនាសម្ព័ន្ធផ្សារ</p>
+            <div class="text-[12.5px] leading-relaxed text-[var(--text)]/90 whitespace-pre-line">{{ $aBreakdown['market_structure'] }}</div>
+          </div>
+          @endif
+          @if(!empty($aBreakdown['liquidity_and_zones']))
+          <div class="rounded-xl border border-[var(--line)] bg-[var(--base)]/50 px-3.5 py-3 space-y-1">
+            <p class="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--muted)] m-0">2. Liquidity, Order Block &amp; FVG · តំបន់សំខាន់ៗ</p>
+            <div class="text-[12.5px] leading-relaxed text-[var(--text)]/90 whitespace-pre-line">{{ $aBreakdown['liquidity_and_zones'] }}</div>
+          </div>
+          @endif
+        </div>
+        @endif
+
         @if(!empty($activeAnalysis->key_observations))
         <div class="space-y-1.5">
-          <p class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] m-0">Key Observations from Image</p>
+          <p class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] m-0">Key Observations from Chart</p>
           <ul class="m-0 pl-5 space-y-1 text-[12.5px] text-[var(--muted)]">
             @foreach($activeAnalysis->key_observations as $obs)
               <li class="leading-relaxed">{{ $obs }}</li>
@@ -600,13 +688,19 @@
 
 </div>
 
-<!-- Lightbox Modal for Uploaded Screenshots -->
-<div id="visionLightbox" onclick="closeVisionLightbox()" class="hidden fixed inset-0 z-[110] bg-black/85 backdrop-blur-sm items-center justify-center p-4 cursor-zoom-out">
-  <img id="visionLightboxImg" src="" alt="Full screenshot" class="max-w-full max-h-[90vh] rounded-xl border border-white/15 shadow-2xl object-contain">
+<!-- Lightbox Modal for Uploaded & Annotated Screenshots -->
+<div id="visionLightbox" onclick="closeVisionLightbox()" class="hidden fixed inset-0 z-[110] bg-black/90 backdrop-blur-sm items-center justify-center p-4 cursor-zoom-out">
+  <div class="relative inline-block max-w-[95vw] max-h-[92vh]" onclick="event.stopPropagation()">
+    <img id="visionLightboxImg" src="" alt="Full annotated screenshot" class="block max-w-[95vw] max-h-[90vh] rounded-xl border border-white/15 shadow-2xl object-contain">
+    <canvas id="visionLightboxCanvas" class="hidden absolute inset-0 w-full h-full pointer-events-none rounded-xl"></canvas>
+    <button type="button" onclick="closeVisionLightbox()" aria-label="Close zoom"
+      class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-black/80 text-white border border-white/25 grid place-items-center cursor-pointer hover:bg-black">✕</button>
+  </div>
 </div>
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/chart-annotator.js') }}?v=1"></script>
 <script>
 document.querySelectorAll('.js-copy').forEach(function (btn) {
   btn.addEventListener('click', function () {
@@ -745,19 +839,37 @@ document.querySelectorAll('.js-reason').forEach(function (btn) {
   });
 })();
 
-function openVisionLightbox(src) {
+function openVisionLightbox(src, ann, layers) {
   const modal = document.getElementById('visionLightbox');
   const img = document.getElementById('visionLightboxImg');
+  const canvas = document.getElementById('visionLightboxCanvas');
   if (!modal || !img) return;
+
+  const paintLightbox = function () {
+    if (!canvas) return;
+    if (ann && window.SdachKoFXAnnotator) {
+      canvas.classList.remove('hidden');
+      window.SdachKoFXAnnotator.renderToCanvas(img, canvas, ann, layers);
+    } else {
+      canvas.classList.add('hidden');
+    }
+  };
+
+  img.onload = paintLightbox;
   img.src = src;
   modal.classList.remove('hidden');
   modal.classList.add('flex');
+  if (img.complete && img.naturalWidth > 0) {
+    requestAnimationFrame(paintLightbox);
+  }
 }
 function closeVisionLightbox() {
   const modal = document.getElementById('visionLightbox');
+  const canvas = document.getElementById('visionLightboxCanvas');
   if (!modal) return;
   modal.classList.add('hidden');
   modal.classList.remove('flex');
+  if (canvas) canvas.classList.add('hidden');
 }
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') closeVisionLightbox();

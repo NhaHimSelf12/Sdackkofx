@@ -20,7 +20,7 @@ class SignalVisionController extends Controller
         GeminiVisionSignalService $vision,
         TelegramService $telegram,
     ) {
-        @set_time_limit(90);
+        @set_time_limit(120);
 
         $validated = $request->validate([
             'chart_image' => [

@@ -308,12 +308,27 @@ html.light .kofx-xmas-btn {
 
 @media (max-width: 640px) {
   .kofx-xmas-dock {
-    bottom: 14px;
-    right: 14px;
+    bottom: 10px;
+    right: 10px;
   }
   .kofx-xmas-dock.is-left {
-    left: 14px;
+    left: 10px;
     right: auto;
+  }
+  .kofx-xmas-pill {
+    padding: 5px 7px 5px 6px;
+    gap: 6px;
+  }
+  .kofx-xmas-emblem {
+    width: 26px;
+    height: 26px;
+  }
+  .kofx-xmas-title {
+    font-size: 11px;
+  }
+  .kofx-xmas-btn {
+    width: 24px;
+    height: 24px;
   }
   .kofx-xmas-sub {
     display: none;

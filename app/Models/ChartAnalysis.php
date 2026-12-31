@@ -28,6 +28,8 @@ class ChartAnalysis extends Model
         'headline',
         'entry_reason',
         'key_observations',
+        'chart_annotations',
+        'analysis_breakdown',
         'risk_warning',
         'model_used',
         'user_note',
@@ -42,6 +44,8 @@ class ChartAnalysis extends Model
         'risk_reward' => 'float',
         'confidence' => 'integer',
         'key_observations' => 'array',
+        'chart_annotations' => 'array',
+        'analysis_breakdown' => 'array',
     ];
 
     public function user(): BelongsTo

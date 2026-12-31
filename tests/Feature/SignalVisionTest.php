@@ -26,7 +26,7 @@ class SignalVisionTest extends TestCase
         config([
             'services.gemini.key' => 'test-gemini-key',
             'services.gemini.vision_model' => 'gemini-4-neon',
-            'services.gemini.vision_fallbacks' => ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
+            'services.gemini.vision_fallbacks' => ['gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
             'services.imgbb.key' => '',
         ]);
     }
@@ -77,13 +77,50 @@ class SignalVisionTest extends TestCase
                 'Clean unmitigated H1 Order Block at 2648-2651',
                 'Sell-side liquidity swept before impulse rally',
             ],
+            'analysis_breakdown' => [
+                'market_bias' => 'BULLISH',
+                'entry_status' => 'WAIT_PULLBACK',
+                'market_structure_km' => 'រចនាសម្ព័ន្ធ H1 បំបែកឡើងលើ BOS ច្បាស់លាស់។',
+                'market_structure_en' => 'Clear H1 bullish BOS confirming upward order flow.',
+                'liquidity_and_zones_km' => 'មាន Demand OB ស្អាតនៅ 2648-2651 និង FVG ខាងលើ។',
+                'liquidity_and_zones_en' => 'Unmitigated Demand OB at 2648-2651 paired with bullish FVG.',
+                'entry_checklist' => [
+                    'រង់ចាំតម្លៃចុះមកប៉ះ 2650.50 Key Demand OB',
+                    'ពិនិត្យទៀន Rejection / CHoCH លើ M5 មុនចូល BUY',
+                ],
+            ],
+            'chart_annotations' => [
+                'plot_box' => ['x1' => 30, 'y1' => 120, 'x2' => 840, 'y2' => 880],
+                'visible_price_high' => 2690.00,
+                'visible_price_low' => 2630.00,
+                'current_price' => 2658.00,
+                'zones' => [
+                    ['type' => 'demand', 'label' => 'DEMAND OB', 'price_high' => 2651.50, 'price_low' => 2647.50, 'x1' => 320, 'x2' => 840],
+                    ['type' => 'fvg', 'label' => 'BULLISH FVG', 'price_high' => 2655.00, 'price_low' => 2651.50, 'x1' => 420, 'x2' => 840],
+                ],
+                'levels' => [
+                    ['type' => 'bos', 'label' => 'BOS 2655.00', 'price' => 2655.00, 'x1' => 250, 'x2' => 700],
+                ],
+                'trendlines' => [
+                    ['label' => 'Uptrend Line', 'style' => 'bullish', 'x1' => 180, 'y1' => 780, 'x2' => 680, 'y2' => 480],
+                ],
+                'entry_marker' => ['x' => 740, 'label' => 'KEY ENTRY'],
+                'price_path' => [
+                    ['x' => 650, 'price' => 2658.00],
+                    ['x' => 740, 'price' => 2650.50],
+                    ['x' => 820, 'price' => 2675.50],
+                ],
+            ],
             'risk_warning' => 'Invalidated if H1 candle closes below 2640.50.',
         ]);
 
         Http::fake([
             'generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent' => Http::response([
                 'candidates' => [[
-                    'content' => ['parts' => [['text' => $aiPayload]]],
+                    'content' => ['parts' => [
+                        ['thought' => true, 'text' => 'Internal reasoning trace before final JSON...'],
+                        ['text' => $aiPayload],
+                    ]],
                 ]],
             ], 200),
         ]);
@@ -102,6 +139,11 @@ class SignalVisionTest extends TestCase
         $this->assertSame('limit', $analysis->execution);
         $this->assertSame('gemini-4-neon', $analysis->model_used);
         $this->assertNotNull($analysis->signal_id);
+        $this->assertIsArray($analysis->chart_annotations);
+        $this->assertCount(2, $analysis->chart_annotations['zones']);
+        $this->assertCount(1, $analysis->chart_annotations['trendlines']);
+        $this->assertSame('WAIT_PULLBACK', $analysis->analysis_breakdown['entry_status']);
+        $this->assertCount(2, $analysis->analysis_breakdown['entry_checklist']);
 
         $signal = Signal::findOrFail($analysis->signal_id);
         $this->assertSame('GEMINI', $signal->strategy);
@@ -120,6 +162,9 @@ class SignalVisionTest extends TestCase
             ->assertSee('XAUUSD H1 Bullish SMC Order Block Entry')
             ->assertSee('តម្លៃមាសបានបំបែករចនាសម្ព័ន្ធ BOS')
             ->assertSee('GEMINI-4-NEON')
+            ->assertSee('PRO CHART MARKUP')
+            ->assertSee('Pre-Entry Checklist')
+            ->assertSee('Download PNG')
             ->assertSee('2,650.50');
     }
 
@@ -246,7 +291,7 @@ class SignalVisionTest extends TestCase
             'generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent' => Http::response([
                 'error' => ['code' => 429, 'message' => 'You exceeded your current quota'],
             ], 429),
-            'generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+            'generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent' => Http::response([
                 'candidates' => [[
                     'content' => ['parts' => [['text' => $fallbackPayload]]],
                 ]],
@@ -258,7 +303,8 @@ class SignalVisionTest extends TestCase
         ])->assertRedirect();
 
         $analysis = ChartAnalysis::firstOrFail();
-        $this->assertSame('gemini-3.5-flash-lite', $analysis->model_used);
+        $this->assertSame('gemini-3-flash-preview', $analysis->model_used);
+        $this->assertNotEmpty($analysis->analysis_breakdown['fallback_notice'] ?? '');
         $this->assertSame('sell', $analysis->direction);
         $this->assertNotNull($analysis->signal_id);
         $this->assertSame('EURUSD', $analysis->detected_symbol);
