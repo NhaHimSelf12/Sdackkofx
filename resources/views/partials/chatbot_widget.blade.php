@@ -1,5 +1,5 @@
 {{-- SKFX_AI_Support · Floating AI Support ChatBot Widget --}}
-<link rel="stylesheet" href="{{ asset('css/chatbot.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/chatbot.css') }}?v=2">
 
 @php
   $chatPosClass = match($chatPosition ?? 'above-xmas') {
@@ -13,11 +13,7 @@
   <!-- Animated Floating Launcher Button -->
   <button type="button" id="skfxChatLauncher" class="skfx-chat-launcher" aria-label="Open SKFX_AI_Support chat">
     <span class="skfx-launcher-avatar" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2a2 2 0 0 1 2 2v1h3a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-2l-3 3-3-3H7a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h3V4a2 2 0 0 1 2-2z"/>
-        <circle cx="9.5" cy="11.5" r="1" fill="currentColor"/>
-        <circle cx="14.5" cy="11.5" r="1" fill="currentColor"/>
-      </svg>
+      <img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SKFX_AI_Support" class="skfx-avatar-img">
       <span class="skfx-online-dot"></span>
     </span>
     <span class="skfx-launcher-copy">
@@ -31,9 +27,7 @@
     <header class="skfx-chat-header">
       <div class="skfx-chat-head-left">
         <span class="skfx-chat-head-avatar" aria-hidden="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
-          </svg>
+          <img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SKFX_AI_Support" class="skfx-avatar-img">
         </span>
         <div>
           <h3 class="skfx-chat-head-title">SKFX_AI_Support</h3>

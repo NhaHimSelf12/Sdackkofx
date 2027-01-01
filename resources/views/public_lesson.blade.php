@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>មេរៀន (Lessons) · SdachKoFX</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/sdachkofx-logo.jpg') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/public.css') }}">
     <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
@@ -15,7 +16,7 @@
 <body class="public-body">
     <header class="public-nav">
         <a class="public-brand" href="{{ route('home') }}">
-            <span class="brand-mark">SK</span><strong>SdachKoFX</strong>
+            <span class="brand-mark" style="padding:0;overflow:hidden;background:#050811;border:1px solid rgba(94,159,232,0.45);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" style="width:100%;height:100%;object-fit:cover;display:block;"></span><strong>SdachKoFX</strong>
         </a>
         <nav>
             <a href="{{ route('home') }}#markets">Markets</a>
@@ -41,7 +42,7 @@
     </main>
 
     <footer class="public-footer">
-        <a class="public-brand"><span class="brand-mark">SK</span><strong>SdachKoFX</strong></a>
+        <a class="public-brand"><span class="brand-mark" style="padding:0;overflow:hidden;background:#050811;border:1px solid rgba(94,159,232,0.45);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" style="width:100%;height:100%;object-fit:cover;display:block;"></span><strong>SdachKoFX</strong></a>
         <p>Market analysis for education—not financial advice.</p>
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center;">
             <button type="button" class="skfx-footer-ai-btn" onclick="window.openSkfxChatbot && window.openSkfxChatbot()">

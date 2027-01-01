@@ -79,16 +79,25 @@ html.light .skfx-chat-launcher {
 
 .skfx-launcher-avatar {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #2783DE 0%, #6366F1 55%, #16A265 100%);
+  background: #050811;
+  border: 1.5px solid rgba(94, 159, 232, 0.7);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: #ffffff;
   box-shadow: 0 6px 18px rgba(39, 131, 222, 0.42);
   animation: skfxBob 3.4s ease-in-out infinite;
+}
+
+.skfx-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
 }
 
 @keyframes skfxBob {
@@ -221,14 +230,16 @@ html.light .skfx-chat-header {
 
 .skfx-chat-head-avatar {
   position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #2783DE, #6366F1, #16A265);
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #050811;
+  border: 1.5px solid rgba(94, 159, 232, 0.65);
   color: #fff;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  overflow: hidden;
   box-shadow: 0 4px 12px rgba(39, 131, 222, 0.35);
 }
 

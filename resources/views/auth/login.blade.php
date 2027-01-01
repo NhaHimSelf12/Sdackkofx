@@ -56,7 +56,7 @@
 	</svg>
 </div>
 <div class="auth-shell" style="position:relative; z-index:10;">
-<div class="auth-brand"><span class="brand-mark">SK</span><div><strong>SdachKoFX</strong><div class="muted">Professional Market Intelligence</div></div></div>
+<div class="auth-brand"><span class="brand-mark" style="padding:0;overflow:hidden;background:#050811;border:1px solid rgba(94,159,232,0.45);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" style="width:100%;height:100%;object-fit:cover;display:block;"></span><div><strong>SdachKoFX</strong><div class="muted">Professional Market Intelligence</div></div></div>
 <div class="card auth-card"><h1>Welcome back</h1><p class="muted">Access your dashboard, signals and trading journal.</p>
 @if(session('status'))<div class="alert alert-success" style="background:var(--green-soft); color:var(--green); padding:10px 12px; border-radius:8px; margin-bottom:12px;">{{ session('status') }}</div>@endif
 @if(session('error'))<div class="alert alert-error">{{ session('error') }}</div>@endif

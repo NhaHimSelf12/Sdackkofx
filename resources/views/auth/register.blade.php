@@ -100,7 +100,7 @@
 		</svg>
 	</div>
 	<div class="auth-shell" style="position:relative; z-index:10;">
-		<div class="auth-brand"><span class="brand-mark">SK</span>
+		<div class="auth-brand"><span class="brand-mark" style="padding:0;overflow:hidden;background:#050811;border:1px solid rgba(94,159,232,0.45);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" style="width:100%;height:100%;object-fit:cover;display:block;"></span>
 			<div><strong>SdachKoFX</strong>
 				<div class="muted">Start trading with a process</div>
 			</div>
