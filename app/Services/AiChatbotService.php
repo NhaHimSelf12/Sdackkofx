@@ -92,14 +92,13 @@ class AiChatbotService
      */
     private function callGemini(string $apiKey, string $message, array $history): ?array
     {
-        $primary = trim((string) config('services.gemini.model', 'gemini-4-neon')) ?: 'gemini-4-neon';
-        $fallbacks = (array) config('services.gemini.vision_fallbacks', [
+        $primary = trim((string) config('services.gemini.chat_model', 'gemini-3-flash-preview')) ?: 'gemini-3-flash-preview';
+        $fallbacks = [
             'gemini-3-flash-preview',
-            'gemini-3.5-flash',
-            'gemini-3.8-flash',
             'gemini-3.5-flash-lite',
             'gemini-flash-lite-latest',
-        ]);
+            'gemini-4-neon',
+        ];
 
         $models = array_values(array_unique(array_filter([$primary, ...$fallbacks])));
 
@@ -120,27 +119,40 @@ class AiChatbotService
             'parts' => [['text' => $message]],
         ];
 
-        $payload = [
-            'systemInstruction' => [
-                'parts' => [['text' => $this->systemInstruction()]],
-            ],
-            'contents' => $contents,
-            'generationConfig' => [
-                'temperature' => 0.7,
-                'maxOutputTokens' => 1024,
-            ],
-        ];
-
         foreach ($models as $index => $model) {
             $cooldownKey = "gemini.chat.cooldown.{$model}";
             if ($index < count($models) - 1 && Cache::has($cooldownKey)) {
                 continue;
             }
 
+            $genConfig = [
+                'temperature' => 0.7,
+                'maxOutputTokens' => 768,
+            ];
+            // Disable slow thinking tokens for instant conversational chat speed (~1.4s on Vercel)
+            if (str_contains($model, 'gemini-3-flash')) {
+                $genConfig['thinkingConfig'] = ['thinkingBudget' => 0];
+            }
+
+            $payload = [
+                'systemInstruction' => [
+                    'parts' => [['text' => $this->systemInstruction()]],
+                ],
+                'contents' => $contents,
+                'generationConfig' => $genConfig,
+            ];
+
             try {
-                $response = Http::timeout(18)
+                $response = Http::timeout(7)
                     ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $payload);
+
+                if ($response->status() === 400 && isset($payload['generationConfig']['thinkingConfig'])) {
+                    unset($payload['generationConfig']['thinkingConfig']);
+                    $response = Http::timeout(7)
+                        ->withHeaders(['x-goog-api-key' => $apiKey])
+                        ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $payload);
+                }
 
                 if ($response->successful()) {
                     $reply = $this->extractText($response->json());

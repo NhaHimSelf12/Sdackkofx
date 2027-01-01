@@ -16,7 +16,7 @@
 
   if (!root || !messagesEl || !form || !input) return;
 
-  const endpoint = root.dataset.endpoint || '/api/chatbot';
+  const endpoint = root.dataset.endpoint || '/skfx-ai/chat';
   let history = [];
   let busy = false;
 

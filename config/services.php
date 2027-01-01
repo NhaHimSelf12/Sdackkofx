@@ -21,6 +21,7 @@ return [
         'key'              => env('GEMINI_API_KEY', ''),
         'model'            => env('GEMINI_MODEL', 'gemini-4-neon'),
         'vision_model'     => env('GEMINI_VISION_MODEL', 'gemini-4-neon'),
+        'chat_model'       => env('GEMINI_CHAT_MODEL', 'gemini-3-flash-preview'),
         'vision_fallbacks' => [
             'gemini-3-flash-preview',
             'gemini-3.5-flash',

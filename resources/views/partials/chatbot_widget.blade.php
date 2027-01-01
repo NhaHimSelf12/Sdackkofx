@@ -9,7 +9,7 @@
   };
 @endphp
 
-<div id="skfxChatRoot" class="skfx-chat-root {{ $chatPosClass }}" data-endpoint="{{ url('/api/chatbot') }}">
+<div id="skfxChatRoot" class="skfx-chat-root {{ $chatPosClass }}" data-endpoint="/skfx-ai/chat">
   <!-- Animated Floating Launcher Button -->
   <button type="button" id="skfxChatLauncher" class="skfx-chat-launcher" aria-label="Open SKFX_AI_Support chat">
     <span class="skfx-launcher-avatar" aria-hidden="true">
