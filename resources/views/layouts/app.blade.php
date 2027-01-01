@@ -639,6 +639,7 @@
   <script src="{{ asset('js/app.js') }}" defer></script>
   @stack('scripts')
   @include('partials.support_modal')
+  @include('partials.chatbot_widget', ['chatPosition' => 'above-xmas'])
   @include('partials.christmas_fx')
 
   <script>

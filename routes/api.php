@@ -1,9 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\ChartDataController;
+use App\Http\Controllers\Api\ChatbotController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/chatbot', [ChatbotController::class, 'respond'])
+    ->middleware('throttle:20,1')
+    ->name('api.chatbot');
 
 Route::prefix('markets/{market:symbol}')->middleware('throttle:60,1')->group(function () {
     Route::get('/candles', [ChartDataController::class, 'candles'])->name('api.candles');

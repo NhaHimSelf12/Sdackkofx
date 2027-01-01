@@ -82,7 +82,13 @@
     <footer class="public-footer">
         <a class="public-brand"><span class="brand-mark">SK</span><strong>SdachKoFX</strong></a>
         <p>Market analysis for education—not financial advice.</p>
-        <span>© {{ date('Y') }} SdachKoFX</span>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" class="skfx-footer-ai-btn" onclick="window.openSkfxChatbot && window.openSkfxChatbot()">
+                <span style="width:7px;height:7px;border-radius:99px;background:#3dd68c;display:inline-block;"></span>
+                SKFX_AI_Support
+            </button>
+            <span>© {{ date('Y') }} SdachKoFX</span>
+        </div>
     </footer>
 
     <script src="{{ asset('js/public.js') }}" defer></script>
@@ -100,6 +106,7 @@
             if (event.key === "Escape") closeModal();
         });
     </script>
+    @include('partials.chatbot_widget', ['chatPosition' => 'above-xmas'])
     @include('partials.christmas_fx')
 </body>
 </html>
