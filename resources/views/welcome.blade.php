@@ -198,7 +198,7 @@
 
 	<header class="public-nav">
 		<a class="public-brand" href="{{ route('home') }}"><span
-				class="brand-mark" style="padding:0;overflow:hidden;background:#050811;border:1px solid rgba(94,159,232,0.45);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" style="width:100%;height:100%;object-fit:cover;display:block;"></span><strong>SdachKoFX</strong></a>
+				class="brand-mark" style="width:36px;height:36px;min-width:36px;flex-shrink:0;padding:0;overflow:hidden;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#050811;border:1px solid rgba(94,159,232,0.5);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" width="36" height="36" style="width:100%;height:100%;object-fit:cover;display:block;"></span><strong>SdachKoFX</strong></a>
 		<nav id="publicNavMenu">
 			<a href="#markets">Markets</a>
 			<a href="#features">Platform</a>
@@ -533,7 +533,7 @@
 	</main>
 
 	<footer class="public-footer">
-		<a class="public-brand"><span class="brand-mark" style="padding:0;overflow:hidden;background:#050811;border:1px solid rgba(94,159,232,0.45);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" style="width:100%;height:100%;object-fit:cover;display:block;"></span><strong>SdachKoFX</strong></a>
+		<a class="public-brand"><span class="brand-mark" style="width:36px;height:36px;min-width:36px;flex-shrink:0;padding:0;overflow:hidden;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#050811;border:1px solid rgba(94,159,232,0.5);"><img src="{{ asset('images/sdachkofx-logo.jpg') }}" alt="SdachKoFX" width="36" height="36" style="width:100%;height:100%;object-fit:cover;display:block;"></span><strong>SdachKoFX</strong></a>
 		<p>Market analysis for education — not financial advice.</p>
 		<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center;">
 			<button type="button" class="skfx-footer-ai-btn" onclick="window.openSkfxChatbot && window.openSkfxChatbot()">
